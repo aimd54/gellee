@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Copyright The gellee Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# UserPromptSubmit hook: once the session's last turn read more than
+# context_warn tokens, add one line suggesting a handoff to the context
+# and show it to the user. Prints nothing below the threshold and never
+# fails the prompt.
+set -euo pipefail
+
+# shellcheck source=../lib/gellee.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/gellee.sh"
+
+main() {
+  local input="" transcript ctx warn msg
+  if [ ! -t 0 ]; then
+    input=$(cat)
+  fi
+  transcript=$(printf '%s' "$input" |
+    jq -r '.transcript_path // empty' 2>/dev/null) || return 0
+  if [ -z "$transcript" ] || [ ! -f "$transcript" ] ||
+    ! command -v gellee >/dev/null; then
+    return 0
+  fi
+  (gellee_load_config) >/dev/null 2>&1 || return 0
+  gellee_load_config
+  warn=$GELLEE_CONTEXT_WARN
+  if ! [[ "$warn" =~ ^[0-9]+$ ]]; then
+    warn=150000
+  fi
+  ctx=$(gellee usage --context "$transcript" 2>/dev/null) || return 0
+  if ! [[ "$ctx" =~ ^[0-9]+$ ]] || [ "$ctx" -le "$warn" ]; then
+    return 0
+  fi
+  msg="gellee: the context holds $((ctx / 1000))k tokens, past $((warn / 1000))k."
+  msg+=" Finish the step in hand, then run /handoff and /clear."
+  jq -n --arg m "$msg" '
+    {hookSpecificOutput: {hookEventName: "UserPromptSubmit",
+      additionalContext: $m}, systemMessage: $m}
+  ' 2>/dev/null || true
+}
+
+main || true
+exit 0

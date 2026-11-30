@@ -16,11 +16,13 @@ of a Claude Code skill and hooks in `skills/` and `bin/`:
 - the `/handoff` skill rewrites the file at the end of a session;
 - `gellee-session-start` is the hook that shows it and pulls the state
   repository, links private files and syncs memories first;
+- `gellee-prompt` is the hook that suggests a handoff once the session's
+  context passes `context_warn`;
 - `gellee-init` creates a stub for every project under the configured
   roots, `gellee-status` lists every project with its state, and
   `gellee-path` prints the status file path for a directory.
 
-**The `gellee` binary.** One Go program with four commands:
+**The `gellee` binary.** One Go program with five commands:
 
 - `collect` summarises a machine's transcripts and working trees into
   the state repository
@@ -32,7 +34,10 @@ of a Claude Code skill and hooks in `skills/` and `bin/`:
   ([0006](adr/0006-sync-memories-through-a-git-checkout.md));
 - `private` links each project's private files from the state
   repository into its checkouts
-  ([0008](adr/0008-private-files-in-the-state-repository.md)).
+  ([0008](adr/0008-private-files-in-the-state-repository.md));
+- `usage` reads one working directory's transcripts and prints each
+  session's turns, context sizes, cache traffic, subagents and tool
+  result sizes, or with `--context` the context of the last turn.
 
 **The interface.** A single-page React application in `web/`, built
 into `web/dist` and embedded into the binary. It talks to a read-only

@@ -87,14 +87,9 @@ type record struct {
 	CustomTitle string `json:"customTitle"`
 	Bridge      string `json:"bridgeSessionId"`
 	Message     struct {
-		ID    string `json:"id"`
-		Model string `json:"model"`
-		Usage *struct {
-			Input      int64 `json:"input_tokens"`
-			Output     int64 `json:"output_tokens"`
-			CacheWrite int64 `json:"cache_creation_input_tokens"`
-			CacheRead  int64 `json:"cache_read_input_tokens"`
-		} `json:"usage"`
+		ID    string  `json:"id"`
+		Model string  `json:"model"`
+		Usage *tokens `json:"usage"`
 	} `json:"message"`
 }
 

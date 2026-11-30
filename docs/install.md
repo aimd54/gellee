@@ -52,6 +52,12 @@ git remote add origin git@git.internal:you/state.git
 git push -u origin main
 ```
 
+`limit` is the number of active projects past which the session-start
+hook warns, `active_days` how recent a commit has to be for
+`gellee-init` to mark a project active. An optional `context_warn`,
+150000 tokens by default, is the context size past which `gellee-prompt`
+suggests a handoff.
+
 On every other machine, clone it:
 
 ```bash
@@ -89,7 +95,7 @@ git clone git@git.internal:you/state.git ~/state
    with the same host name would overwrite each other's figures: give one
    of them `GELLEE_MACHINE`.
 
-3. Register the hook and the variables in `~/.claude/settings.json`,
+3. Register the hooks and the variables in `~/.claude/settings.json`,
    merging with what is already there:
 
    ```json
@@ -105,6 +111,16 @@ git clone git@git.internal:you/state.git ~/state
              {
                "type": "command",
                "command": "/home/you/.local/bin/gellee-session-start"
+             }
+           ]
+         }
+       ],
+       "UserPromptSubmit": [
+         {
+           "hooks": [
+             {
+               "type": "command",
+               "command": "/home/you/.local/bin/gellee-prompt"
              }
            ]
          }

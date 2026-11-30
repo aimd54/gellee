@@ -12,6 +12,7 @@ they follow you between machines and never enter a project's own history.
 | `gellee-status` | Prints every project with its state and next action |
 | `gellee-path` | Prints the status file path for a directory |
 | `gellee-session-start` | Claude Code hook: shows the status at session start |
+| `gellee-prompt` | Claude Code hook: suggests a handoff once the context passes `context_warn` |
 | `/handoff` | Claude Code skill: rewrites the status at the end of a session |
 
 The [dashboard](dashboard.md) shows the same files in a browser, with

@@ -107,7 +107,7 @@ machine, can resume without rereading anything.
     still fails, say so and leave the commit unpushed.
 13. Report what went to the remote, and list any other uncommitted file
     in the state repository without touching it. Never push the project's
-    own repository as part of a handoff. End with one line: "Ready to
+    own repository as part of a handoff. Then give one line: "Ready to
     pick up elsewhere." when the checkout has nothing uncommitted, its
     branch has no commit missing from its upstream, `ready` was true and
     the memory sync succeeded; otherwise "Not ready to pick up
@@ -115,6 +115,17 @@ machine, can resume without rereading anything.
     commits, the private files listed under `unswept`, `in_the_way`,
     `missing`, `broken` or `not_ignored`, a failed memory sync). This
     line reports; it never stops the handoff.
+14. Report the size of this session's context, when the collector is
+    installed:
+
+    ```bash
+    if command -v gellee >/dev/null; then gellee usage --context; fi
+    ```
+
+    It prints the tokens read by the last turn of the newest session in
+    this directory. End with one line: "Context: Nk tokens. Run /clear
+    to start the next session from the status file.", with N that count
+    in thousands; without the collector, leave out the first sentence.
 
 ## Format
 

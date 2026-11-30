@@ -10,7 +10,8 @@ gellee_die() {
   exit 1
 }
 
-# Sets GELLEE_PROJECTS_ROOT, GELLEE_ROOTS, GELLEE_LIMIT, GELLEE_ACTIVE_DAYS.
+# Sets GELLEE_PROJECTS_ROOT, GELLEE_ROOTS, GELLEE_LIMIT, GELLEE_ACTIVE_DAYS,
+# GELLEE_CONTEXT_WARN.
 gellee_load_config() {
   [ -n "${GELLEE_STATE:-}" ] || gellee_die "GELLEE_STATE is not set"
   [ -d "$GELLEE_STATE" ] ||
@@ -20,12 +21,14 @@ gellee_load_config() {
   GELLEE_ROOTS=""
   GELLEE_LIMIT=3
   GELLEE_ACTIVE_DAYS=10
+  GELLEE_CONTEXT_WARN=150000
   while IFS='=' read -r key value; do
     case "$key" in
     projects_root) cfg_root=$value ;;
     roots) GELLEE_ROOTS=$value ;;
     limit) GELLEE_LIMIT=$value ;;
     active_days) GELLEE_ACTIVE_DAYS=$value ;;
+    context_warn) GELLEE_CONTEXT_WARN=$value ;;
     esac
   done <"$cfg"
   [ -n "$GELLEE_ROOTS" ] || gellee_die "config lists no roots"
