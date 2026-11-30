@@ -25,6 +25,16 @@ Not started:
 - Record the commit at `HEAD` in the status file at each handoff, so the
   *Stale status* warning compares commits rather than times.
 - Warn when a session ends without a handoff.
+- Shorten very long next actions in the `gellee-status` table.
+
+Context size: `gellee usage` reads per-session turns, first and largest
+context, cache reads and writes, subagents and tool-result bytes by tool
+from the transcripts; `gellee-prompt` adds one line once the context
+passes `context_warn` (default 150k tokens); `/handoff` reports the size
+and ends by suggesting `/clear`. Not started:
+
+- A smaller session-start context: the status file without *Ideas*, the
+  active-project limit in the user notice only.
 
 ## Dashboard
 
@@ -90,6 +100,9 @@ link that opens it in Claude. See [the user guide](dashboard.md) and
 - Default prices, if estimated cost proves more useful than token
   counts.
 - History of a project's status, read from the state repository's log.
+- `memories list` `changed` from `modified` or the file time; a link
+  check in `/memories`; worker cards show "No running session." above
+  the fold when all sessions ended.
 
 ### Open
 
