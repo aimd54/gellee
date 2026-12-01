@@ -802,3 +802,37 @@ rawtree() {
   [[ "$output" == *"tree: 1 paths appear more than once at $c"* ]]
   refute_leak
 }
+
+# gate_push <before>: the workflow's dispatch for a push of HEAD to main.
+gate_push() {
+  EVENT=push GITHUB_REF=refs/heads/main GITHUB_SHA=$(git rev-parse HEAD) BEFORE=$1 \
+    "$REPO_ROOT/ci/scripts/gate-event"
+}
+
+@test "a push to main checks the commits after the previous tip" {
+  add a.txt 'fine'
+  before=$(git rev-parse HEAD)
+  add b.txt 'fine'
+  run gate_push "$before"
+  [ "$status" -eq 0 ]
+  [ "$output" = "public-gate: 1 commits, 1 patterns, 3 files" ]
+}
+
+@test "a push after a force-push checks the whole history of the tip" {
+  add a.txt 'fine'
+  add b.txt 'fine'
+  # The previous tip was rewritten away and is not in the clone.
+  run gate_push 46dce1b5fe28447eedc8f6bdee6659ba9a438e2e
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"public-gate: 3 commits, 1 patterns, 3 files" ]]
+}
+
+@test "a push after a force-push still fails on a pattern in old history" {
+  add a.txt 'forbidden-word'
+  git rm -q a.txt
+  git commit -q -s -m 'remove a.txt'
+  run gate_push 46dce1b5fe28447eedc8f6bdee6659ba9a438e2e
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"deny-list:"* ]]
+  refute_leak
+}

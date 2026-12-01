@@ -142,6 +142,9 @@ host, and lets pushes to other remotes pass.
 
 `gate.yml` runs the gate for pull requests, pushes to `main` and tags.
 For a pull request it checks the commits that the head adds to the base.
+For a push it checks the commits after the previous tip, and the whole
+history of the new tip when there is no previous tip or a force-push
+left it out of the clone. `ci/scripts/gate-event` chooses the range.
 A pull request from a fork gets no secrets, so the deny-list is not
 available: the job runs the other checks, then fails on purpose, and a
 maintainer re-pushes the commits as a branch of this repository. The

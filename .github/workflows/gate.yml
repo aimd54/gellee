@@ -49,18 +49,7 @@ jobs:
           umask 077
           printf '%s\n' "$GATE_DENYLIST" > "$RUNNER_TEMP/denylist"
           export GELLEE_DENYLIST="$RUNNER_TEMP/denylist"
-          case "$EVENT" in
-            pull_request) ci/public-gate --ref "refs/heads/$HEAD_REF" "$HEAD_SHA" "$BASE_SHA" ;;
-            push)
-              if [[ $GITHUB_REF == refs/tags/* ]]; then
-                ci/public-gate "$GITHUB_REF"
-              elif [[ $BEFORE =~ ^0+$ ]]; then
-                ci/public-gate --ref "$GITHUB_REF" "$GITHUB_SHA"
-              else
-                ci/public-gate --ref "$GITHUB_REF" "$GITHUB_SHA" "$BEFORE"
-              fi ;;
-            *) echo "unexpected event $EVENT"; exit 1 ;;
-          esac
+          ci/scripts/gate-event
       - name: Gate without the deny-list, for a fork
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         env:
