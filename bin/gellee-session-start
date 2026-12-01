@@ -15,6 +15,14 @@ note() {
   printf '%s\n' "$*" >&3
 }
 
+# without_ideas <file>: the file without its "## Ideas" section.
+without_ideas() {
+  awk '
+    /^## / { skip = ($0 == "## Ideas") }
+    !skip
+  ' "$1"
+}
+
 # warn <text>: a warning, both in the context and in the notice.
 warn() {
   printf 'gellee warning: %s\n' "$*"
@@ -81,7 +89,8 @@ private() {
   fi
 }
 
-# status <key>: the project's status file and its warnings.
+# status <key>: the project's status file, without its ideas, and its
+# warnings. The active-project limit goes to the notice only.
 status() {
   local key=$1 file state updated last reason
   local count=0 names="" f project next msg
@@ -96,7 +105,7 @@ status() {
   fi
 
   printf 'gellee status for %s (%s):\n\n' "$key" "$file"
-  cat "$file"
+  without_ideas "$file"
   printf '\n'
 
   if ! gellee_valid "$file"; then
@@ -131,7 +140,7 @@ status() {
     fi
   done < <(gellee_status_files)
   if [ "$count" -gt "$GELLEE_LIMIT" ]; then
-    warn "$count active projects, limit is $GELLEE_LIMIT: $names"
+    note "warning: $count active projects, limit is $GELLEE_LIMIT: $names"
   fi
 }
 

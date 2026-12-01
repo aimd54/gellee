@@ -31,10 +31,8 @@ Context size: `gellee usage` reads per-session turns, first and largest
 context, cache reads and writes, subagents and tool-result bytes by tool
 from the transcripts; `gellee-prompt` adds one line once the context
 passes `context_warn` (default 150k tokens); `/handoff` reports the size
-and ends by suggesting `/clear`. Not started:
-
-- A smaller session-start context: the status file without *Ideas*, the
-  active-project limit in the user notice only.
+and ends by suggesting `/clear`. The session-start context leaves out the
+*Ideas* section, and the active-project limit is in the user notice only.
 
 ## Dashboard
 

@@ -59,14 +59,38 @@ setup() {
   [[ "$output" == *"gellee warning: this project is parked: waiting on a release"* ]]
 }
 
-@test "warns when active projects exceed the limit, naming them" {
+@test "leaves the Ideas section out of the context" {
+  make_repo alpha/fern 2026-01-01
+  write_status alpha/fern active 2026-01-02 "Run the review"
+  printf -- '- Plant a hedge\n\n## Notes\n\nKept.\n' >>"$GELLEE_STATE/alpha/fern.md"
+  run ctx "$FERN"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"## Remaining"* ]]
+  [[ "$output" == *"## Notes"* ]]
+  [[ "$output" == *"Kept."* ]]
+  [[ "$output" != *"## Ideas"* ]]
+  [[ "$output" != *"Plant a hedge"* ]]
+}
+
+@test "shows the user the active-project limit, naming the projects" {
+  make_repo alpha/fern 2026-01-01
+  write_status alpha/fern active 2026-01-02 "l"
+  write_status alpha/apps active 2026-01-02 "a"
+  write_status beta/zeta active 2026-01-02 "z"
+  run notice "$FERN"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"warning: 3 active projects, limit is 2: alpha/apps, alpha/fern, beta/zeta"* ]]
+}
+
+@test "keeps the active-project limit out of the context" {
   make_repo alpha/fern 2026-01-01
   write_status alpha/fern active 2026-01-02 "l"
   write_status alpha/apps active 2026-01-02 "a"
   write_status beta/zeta active 2026-01-02 "z"
   run ctx "$FERN"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"gellee warning: 3 active projects, limit is 2: alpha/apps, alpha/fern, beta/zeta"* ]]
+  [[ "$output" == *"state: active"* ]]
+  [[ "$output" != *"active projects"* ]]
 }
 
 @test "does not warn about the limit when it is met exactly" {

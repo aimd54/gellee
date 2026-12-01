@@ -74,8 +74,10 @@ layout of the projects, and what each machine needs.
   links the project's private files into the checkout. It then prints
   one line with the project's state and next action, followed by any
   warning: a status older than the last commit, a parked project, or
-  more active projects than the limit. The whole status file goes into
-  the session context, so asking "where was I?" is answered from it.
+  more active projects than the limit. The status file goes into the
+  session context, so asking "where was I?" is answered from it. Its
+  *Ideas* section and the active-project limit are left out of the
+  context: the dashboard lists the ideas, and the limit is for the user.
 - Type `/handoff` before stopping. It sweeps the project's private files
   into the state repository, commits them with the status file and,
   when that repository has a remote, pushes it. It ends with one line
