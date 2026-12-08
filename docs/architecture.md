@@ -18,6 +18,9 @@ of a Claude Code skill and hooks in `skills/` and `bin/`:
   repository, links private files and syncs memories first;
 - `gellee-prompt` is the hook that suggests a handoff once the session's
   context passes `context_warn`;
+- `opencode/gellee-status.ts` is the opencode plugin that adds the same
+  text as `gellee-session-start --text` to every request of an opencode
+  session;
 - `gellee-init` creates a stub for every project under the configured
   roots, `gellee-status` lists every project with its state, and
   `gellee-path` prints the status file path for a directory.
@@ -98,6 +101,7 @@ write path and holds no data of its own.
 | `web/` | The interface: `src/`, unit tests, end-to-end tests in `e2e/`, and `embed.go` |
 | `skills/` | The `/handoff` and `/memories` Claude Code skills |
 | `bin/` | The hook and listing scripts, and the built binary |
+| `opencode/` | The opencode plugin that adds the status to a session, and its tests |
 | `lib/` | Shell functions shared by the scripts in `bin/` |
 | `tests/` | bats tests for the scripts, and the invented fixtures they use |
 | `ci/` | Toolchain image, helper scripts, the publication gate and its hook |

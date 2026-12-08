@@ -5,6 +5,9 @@
 # SessionStart hook: add the current project's status file and any
 # warnings to the session context, and show the user a short notice.
 # Never fails the session.
+#
+# With --text [--dir DIR], prints only the context for DIR (default: the
+# current directory) as plain text, without reading stdin.
 set -euo pipefail
 
 # shellcheck source=../lib/gellee.sh
@@ -30,9 +33,9 @@ warn() {
 }
 
 main() {
-  local input="" cwd="$PWD" from_input key
+  local input="" cwd="${dir:-$PWD}" from_input key
 
-  if [ ! -t 0 ]; then
+  if [ "$text" -eq 0 ] && [ ! -t 0 ]; then
     input=$(cat)
   fi
   if [ -n "$input" ]; then
@@ -177,6 +180,32 @@ emit() {
     printf '%s\n' "$1"
   fi
 }
+
+text=0
+dir=""
+while [ $# -gt 0 ]; do
+  case $1 in
+  --text) text=1 ;;
+  --dir)
+    dir=${2:-}
+    shift
+    ;;
+  esac
+  shift || true
+done
+
+if [ "$text" -eq 1 ]; then
+  rc=0
+  out=$(main 3>/dev/null 2>&1) || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    last_line=$(printf '%s\n' "$out" | tail -n 1)
+    out="gellee: session start skipped: ${last_line#gellee: }"
+  fi
+  if [ -n "$out" ]; then
+    printf '%s\n' "$out"
+  fi
+  exit 0
+fi
 
 rc=0
 notice=""

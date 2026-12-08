@@ -140,6 +140,28 @@ git clone git@git.internal:you/state.git ~/state
    `gellee-init` never touches an existing file, so it is harmless on a
    later machine, but the stubs are already there.
 
+## opencode
+
+opencode reads the same skills from `~/.claude/skills/`, so the links of
+step 1 serve it too. Its session start comes from a plugin that runs
+`gellee-session-start --text` once per opencode session, in the
+session's project directory, and adds the output to the system prompt
+of every request. Link it from the checkout:
+
+```bash
+mkdir -p ~/.config/opencode/plugins
+ln -s "$PWD/opencode/gellee-status.ts" ~/.config/opencode/plugins/
+```
+
+The plugin finds the script through the link's target, so it stays in
+the checkout. opencode passes its environment to the plugin: export
+`GELLEE_STATE` and `GELLEE_PROJECTS_ROOT` where opencode starts. The
+plugin waits at most 30 seconds for the script; on any error the request
+goes out without the status.
+
+opencode reads `~/.claude/CLAUDE.md` while `~/.config/opencode/AGENTS.md`
+does not exist; once that file exists, it is read instead.
+
 ## The server
 
 The server runs the released image, pinned by digest:

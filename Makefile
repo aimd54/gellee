@@ -13,8 +13,9 @@ help: ## List the targets
 	  awk 'BEGIN {FS = ":.*?## "}; {printf "%-16s %s\n", $$1, $$2}'
 
 .PHONY: test
-test: ## Run the bats and Go tests
+test: ## Run the bats, Go and opencode plugin tests
 	bats --print-output-on-failure tests
+	node --test opencode/
 	go test -race -timeout 10m ./...
 
 .PHONY: lint

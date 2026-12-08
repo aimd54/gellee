@@ -21,11 +21,10 @@ machine, can resume without rereading anything.
 
 1. Find the file: run `gellee-path`. If it exits non-zero, tell the user
    this directory is outside the configured roots and stop.
-2. Read the existing file if there is one, with the file reading tool
-   and in this session, even when its content is already in the context
-   from the session start: a file that was not read is refused when it
-   is written. Keep its `group`, `superseded_by` and `formerly` values
-   unless the user asks to change them.
+2. Read the existing file if there is one, in this session, before
+   writing it, even when its content is already in the context from the
+   session start. Keep its `group`, `superseded_by` and `formerly`
+   values unless the user asks to change them.
 3. Collect the facts from the project itself: `git status -sb`, the
    current branch, `git log --oneline -5`, and what this session did.
    State unpushed and uncommitted work explicitly.
@@ -115,17 +114,18 @@ machine, can resume without rereading anything.
     commits, the private files listed under `unswept`, `in_the_way`,
     `missing`, `broken` or `not_ignored`, a failed memory sync). This
     line reports; it never stops the handoff.
-14. Report the size of this session's context, when the collector is
-    installed:
+14. When the agent is Claude Code and the collector is installed,
+    report the size of this session's context:
 
     ```bash
     if command -v gellee >/dev/null; then gellee usage --context; fi
     ```
 
-    It prints the tokens read by the last turn of the newest session in
-    this directory. End with one line: "Context: Nk tokens. Run /clear
-    to start the next session from the status file.", with N that count
-    in thousands; without the collector, leave out the first sentence.
+    It prints the tokens read by the last turn of the newest Claude Code
+    session in this directory. End with one line: "Context: Nk tokens.
+    Start a new session to pick up from the status file.", with N that
+    count in thousands; for another agent or without the collector,
+    leave out the first sentence.
 
 ## Format
 
@@ -179,7 +179,8 @@ Frontmatter fields, in this order when present: `project`, `state`,
 
 ## Moving history out of the memory index
 
-Do this once per project, the first time `/handoff` runs there, and only
+This applies to Claude Code, whose memory index is `MEMORY.md`. Do this
+once per project, the first time `/handoff` runs there, and only
 if the project's `MEMORY.md` index holds a running history: an entry that
 lists completed tasks, dates and commit hashes and keeps growing.
 

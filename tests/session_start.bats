@@ -206,3 +206,54 @@ warning: this project is parked: waiting on a release" ]
   [ "$status" -eq 0 ]
   [[ "$output" == *"the status may be out of date"* ]]
 }
+
+# guard_project: a project whose hook output carries a context, a
+# warning and a notice.
+guard_project() {
+  make_repo alpha/fern 2026-01-05
+  write_status alpha/fern active 2026-01-02 "Run the review"
+}
+
+@test "the hook's output matches the stored copy" {
+  guard_project
+  run hook "$FERN"
+  [ "$status" -eq 0 ]
+  [ "${output//"$BATS_TEST_TMPDIR"/@TMP@}" = "$(cat "$BATS_TEST_DIRNAME/fixtures/session-start.json")" ]
+}
+
+@test "--text prints the hook's context as plain text" {
+  guard_project
+  want=$(ctx "$FERN")
+  run gellee-session-start --text --dir "$FERN" </dev/null
+  [ "$status" -eq 0 ]
+  [ -n "$output" ]
+  [ "$output" = "$want" ]
+}
+
+@test "--text prints no notice line" {
+  guard_project
+  run gellee-session-start --text --dir "$FERN" </dev/null
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"gellee warning: status dated"* ]]
+  [[ "$output" != *"gellee: alpha/fern is active"* ]]
+  [[ "$output" != *"hookSpecificOutput"* ]]
+}
+
+@test "--text prints nothing outside the roots" {
+  guard_project
+  mkdir -p "$GELLEE_PROJECTS_ROOT/ignored/other"
+  cd "$FERN"
+  run gellee-session-start --text --dir "$GELLEE_PROJECTS_ROOT/ignored/other" </dev/null
+  [ "$status" -eq 0 ]
+  [ "$output" = "" ]
+}
+
+@test "--text reads no stdin: --dir wins over a JSON naming another project" {
+  guard_project
+  make_repo alpha/oak 2026-01-01
+  write_status alpha/oak active 2026-01-02 "Prune"
+  run gellee-session-start --text --dir "$FERN" \
+    <<<"{\"cwd\":\"$GELLEE_PROJECTS_ROOT/alpha/oak\",\"hook_event_name\":\"SessionStart\"}"
+  [ "$status" -eq 0 ]
+  [ "${lines[0]}" = "gellee status for alpha/fern ($GELLEE_STATE/alpha/fern.md):" ]
+}

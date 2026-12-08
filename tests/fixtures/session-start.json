@@ -1,0 +1,7 @@
+{
+  "hookSpecificOutput": {
+    "hookEventName": "SessionStart",
+    "additionalContext": "gellee status for alpha/fern (@TMP@/state/alpha/fern.md):\n\n---\nproject: alpha/fern\nstate: active\nupdated: 2026-01-02\n---\n\n## Where I stopped\n\nSomewhere.\n\n## Next action\n\nRun the review\n\n## Remaining\n\n\ngellee warning: status dated 2026-01-02 is older than the last commit (2026-01-05)."
+  },
+  "systemMessage": "gellee: alpha/fern is active. Next: Run the review\nwarning: status dated 2026-01-02 is older than the last commit (2026-01-05)."
+}
