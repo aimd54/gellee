@@ -289,6 +289,63 @@ the next session start. To bring existing files in, run
 `gellee private sweep` in each checkout of the machine that holds them,
 then commit and push the state repository.
 
+## Ending a session from a program
+
+A program that ends a session, such as a launcher that deletes the
+machine afterwards, runs `gellee flush --json` in the project's
+checkout. It syncs memories when `GELLEE_MEMORIES` is set, sweeps the
+project's private files, commits `private/<root>/<name>` alone in the
+state repository, pushes it (with one `pull --rebase` when the remote
+has moved, never a force), and prints:
+
+```json
+{
+  "project": "alpha/fern",
+  "memories": {
+    "configured": true,
+    "delivered": true,
+    "pushed_at": "2026-12-08T14:35:46Z",
+    "unpushed": 0,
+    "error": ""
+  },
+  "state": {
+    "delivered": true,
+    "pushed_at": "2026-12-08T14:35:46Z",
+    "unpushed": 0,
+    "committed": "a00887fbdf44d57a63f70ab9934af96dca7b65a2",
+    "private": {
+      "linked": null,
+      "swept": ["notes.private.md"],
+      "replaced": null,
+      "unswept": null,
+      "in_the_way": null,
+      "missing": null,
+      "broken": null,
+      "not_ignored": null
+    },
+    "error": ""
+  }
+}
+```
+
+The command prints it on one line.
+
+| Field | Meaning |
+| --- | --- |
+| `configured` | Whether a memory store is set; without one, memories are left out |
+| `pushed_at` | The last push the store's remote accepted from this checkout, empty before the first |
+| `unpushed` | Commits of the checkout's branch missing from its remote-tracking branch |
+| `delivered` | `error` empty, `pushed_at` set and `unpushed` 0 |
+| `committed` | The commit holding the private files, empty when nothing changed |
+| `private` | The sweep's report, as `gellee private status --json` lists it |
+
+The exit status is 0 when every configured store is delivered, 1 when
+one is not (the report is still printed), 2 for a usage error and 3
+outside the roots. An unreachable remote, a held memory lock and a
+state repository without a remote all count as not delivered. A caller
+that must be sure compares `pushed_at` with the time it started the
+command. Without `--json`, `flush` prints one line per store.
+
 ## Moving a project to another root
 
 A project's key is its path under the projects root, so moving it from

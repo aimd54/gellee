@@ -15,6 +15,7 @@ const usage = `usage: gellee <command> [flags]
 
 commands:
   collect   summarise transcripts and working trees into the state repository
+  flush     send memories and private files to their stores and report
   memories  carry Claude Code's memories between machines through a git store
   private   carry a project's private files through the state repository
   serve     serve the dashboard from a state repository checkout
@@ -31,6 +32,8 @@ func run(args []string, out, errw io.Writer) int {
 	switch args[0] {
 	case "collect":
 		return runCollect(args[1:], out, errw)
+	case "flush":
+		return runFlush(args[1:], out, errw)
 	case "memories":
 		return runMemories(args[1:], out, errw)
 	case "private":

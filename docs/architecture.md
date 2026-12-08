@@ -22,12 +22,15 @@ of a Claude Code skill and hooks in `skills/` and `bin/`:
   roots, `gellee-status` lists every project with its state, and
   `gellee-path` prints the status file path for a directory.
 
-**The `gellee` binary.** One Go program with five commands:
+**The `gellee` binary.** One Go program with six commands:
 
 - `collect` summarises a machine's transcripts and working trees into
   the state repository
   ([0004](adr/0004-machine-summaries-through-the-state-repository.md),
   [0007](adr/0007-report-workers-through-the-collector.md));
+- `flush` sends this machine's memories and a project's private files
+  to their stores, commits and pushes them, and reports as JSON what
+  each remote holds, for a program that ends a session;
 - `serve` reads a checkout of the state repository and serves the
   interface ([0005](adr/0005-read-only-embedded-interface.md));
 - `memories` carries Claude Code's memories between machines
@@ -82,9 +85,10 @@ write path and holds no data of its own.
 
 | Path | Content |
 | --- | --- |
-| `cmd/gellee/` | Entry point and the four commands |
+| `cmd/gellee/` | Entry point and the commands |
 | `internal/collect/` | Summaries of transcripts and working trees, and the machine file |
 | `internal/demo/` | The invented state repository for `serve --demo` and the browser tests |
+| `internal/flush/` | Flush: memories and private files to their stores, and what reached each remote |
 | `internal/gitfacts/` | State of working trees, read with the `git` command |
 | `internal/memories/` | Memory sync: adopt, sync, list, notices and health |
 | `internal/private/` | Private files: link, sweep and status |

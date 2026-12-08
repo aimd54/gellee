@@ -123,8 +123,13 @@ Private files travel through the state repository: see
 What remains:
 
 - User-level skills and settings.
-- Handing a project between Claude Code and another coding agent, such
-  as Codex: set aside.
+- Handing a project between Claude Code and another coding agent, as
+  releve does when it runs Claude Code and opencode sessions in
+  Kubernetes. Done: `gellee flush`, which ends a session and reports
+  what reached each store. Next: the session start and `/handoff` read
+  the same for every agent, with an opencode plugin beside the Claude
+  Code hooks; then memories synced to a branch of the memory store of
+  their own, merged by `/memories` after a person reads them.
 
 Several machines are used, any project on any of them, kept in step
 by synchronisation rather than through one central machine. The state
