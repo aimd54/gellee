@@ -45,6 +45,7 @@ func runFlush(args []string, out, errw io.Writer) int {
 	store := fs.String("store", os.Getenv("GELLEE_MEMORIES"), "checkout of the memory store; empty to leave memories out")
 	claude := fs.String("claude", filepath.Join(home, ".claude"), "Claude Code's directory")
 	machine := fs.String("machine", machineName(), "name of this machine in the memory store")
+	branch := fs.String("branch", os.Getenv("GELLEE_MEMORIES_BRANCH"), "the only branch of the memory store to push to; empty for the checkout's own")
 	wait := fs.Duration("timeout", time.Minute, "how long a fetch or a push may take")
 	asJSON := fs.Bool("json", false, "print the report as JSON")
 	if err := fs.Parse(args); err != nil {
@@ -66,7 +67,7 @@ func runFlush(args []string, out, errw io.Writer) int {
 		}
 		o.Memories = &memories.Options{
 			StoreDir: *store, StateDir: *stateDir, ProjectsRoot: *projects,
-			ClaudeDir: *claude, Machine: *machine, Timeout: *wait,
+			ClaudeDir: *claude, Machine: *machine, Branch: *branch, Timeout: *wait,
 			Now: now, Out: io.Discard,
 		}
 	}

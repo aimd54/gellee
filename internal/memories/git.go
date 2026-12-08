@@ -100,6 +100,17 @@ func (r repo) commit(msg string) (bool, error) {
 	return err == nil, err
 }
 
+// defaultBranch is the remote's default branch: the one its HEAD names,
+// else main.
+func (r repo) defaultBranch() string {
+	if head, err := r.git("symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"); err == nil {
+		if b, ok := strings.CutPrefix(head, "origin/"); ok {
+			return b
+		}
+	}
+	return "main"
+}
+
 // fetch updates the remote's branches. It reports whether the remote
 // answered and whether there is one at all.
 func (r repo) fetch() (reachable, remote bool) {

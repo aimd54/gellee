@@ -33,7 +33,7 @@ func newFlushWorld(t *testing.T) flushWorld {
 		"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null",
 		"GIT_AUTHOR_NAME": "test", "GIT_AUTHOR_EMAIL": "test@example.invalid",
 		"GIT_COMMITTER_NAME": "test", "GIT_COMMITTER_EMAIL": "test@example.invalid",
-		"GELLEE_MEMORIES": "", "GELLEE_STATE": "", "GELLEE_PROJECTS_ROOT": "", "GELLEE_MACHINE": "",
+		"GELLEE_MEMORIES": "", "GELLEE_MEMORIES_BRANCH": "", "GELLEE_STATE": "", "GELLEE_PROJECTS_ROOT": "", "GELLEE_MACHINE": "",
 	} {
 		t.Setenv(k, v)
 	}

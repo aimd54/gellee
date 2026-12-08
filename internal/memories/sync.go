@@ -40,9 +40,11 @@ const (
 // begin opens an operation on the store: it checks the checkout out,
 // takes the lock, refuses a machine that cannot commit and a dirty tree,
 // and names the units and the branch. With repair set it first undoes
-// what an interrupted sync left behind. The caller releases the lock
-// with unlock.
-func (o Options) begin(repair bool) (r repo, us []unit, branch string, unlock func(), err error) {
+// what an interrupted sync left behind. With move set and Branch named,
+// it puts the checkout on that branch; without move it names Branch and
+// leaves the checkout where it is. The caller releases the lock with
+// unlock.
+func (o Options) begin(repair, move bool) (r repo, us []unit, branch string, unlock func(), err error) {
 	if err = o.checkout(); err != nil {
 		return r, nil, "", nil, err
 	}
@@ -58,9 +60,15 @@ func (o Options) begin(repair bool) (r repo, us []unit, branch string, unlock fu
 	if err == nil {
 		err = r.clean()
 	}
+	if err == nil && move && o.Branch != "" {
+		err = o.toBranch(r)
+	}
 	if err == nil {
 		if us, err = o.units(); err == nil {
-			branch, err = r.git("symbolic-ref", "--short", "HEAD")
+			branch = o.Branch
+			if branch == "" || move {
+				branch, err = r.git("symbolic-ref", "--short", "HEAD")
+			}
 		}
 	}
 	if err != nil {
@@ -75,8 +83,8 @@ func (o Options) begin(repair bool) (r repo, us []unit, branch string, unlock fu
 // checkout is rebuilt from it and from the memory directories. A merge in
 // progress is aborted, along with the versions it had set aside, which
 // are untracked and set aside again by the repeated run. A detached
-// HEAD, which the snapshot leaves, is reset and put back on the store's
-// branch.
+// HEAD, which the snapshot leaves, is reset and put back on Branch when
+// it is named, else on the store's branch.
 func (o Options) recover(r repo) error {
 	if r.has("MERGE_HEAD") {
 		if _, err := r.git("merge", "--abort"); err != nil {
@@ -89,9 +97,12 @@ func (o Options) recover(r repo) error {
 	if _, err := r.git("symbolic-ref", "-q", "HEAD"); err == nil {
 		return nil
 	}
-	branch, err := o.storeBranch(r)
-	if err != nil {
-		return err
+	branch := o.Branch
+	if branch == "" {
+		var err error
+		if branch, err = o.storeBranch(r); err != nil {
+			return err
+		}
 	}
 	if _, err := r.git("reset", "-q", "--hard"); err != nil {
 		return err
@@ -99,7 +110,36 @@ func (o Options) recover(r repo) error {
 	if _, err := r.git("clean", "-fdq"); err != nil {
 		return err
 	}
-	_, err = r.git("checkout", "-q", branch)
+	if o.Branch != "" {
+		return o.toBranch(r)
+	}
+	_, err := r.git("checkout", "-q", branch)
+	return err
+}
+
+// toBranch puts the checkout on Branch. A missing branch is created
+// from the remote's branch of that name, else from the remote's default
+// branch, else from HEAD; in a store with no commit yet it is born with
+// the first one.
+func (o Options) toBranch(r repo) error {
+	if cur, err := r.git("symbolic-ref", "-q", "--short", "HEAD"); err == nil && cur == o.Branch {
+		return nil
+	}
+	if r.has("refs/heads/" + o.Branch) {
+		_, err := r.git("checkout", "-q", o.Branch)
+		return err
+	}
+	for _, from := range []string{"refs/remotes/origin/" + o.Branch, "refs/remotes/origin/" + r.defaultBranch()} {
+		if r.has(from) {
+			_, err := r.git("checkout", "-q", "--no-track", "-b", o.Branch, from)
+			return err
+		}
+	}
+	if !r.has("HEAD") {
+		_, err := r.git("symbolic-ref", "HEAD", "refs/heads/"+o.Branch)
+		return err
+	}
+	_, err := r.git("checkout", "-q", "-b", o.Branch)
 	return err
 }
 
@@ -133,7 +173,7 @@ func (o Options) push(r repo, branch string) (pushErr, err error) {
 // Sync exchanges this machine's memories with the store.
 func Sync(o Options) (Result, error) {
 	res := Result{ImportedBy: map[string]int{}}
-	r, us, branch, unlock, err := o.begin(true)
+	r, us, branch, unlock, err := o.begin(true, true)
 	if err != nil {
 		return res, err
 	}
@@ -158,6 +198,14 @@ func Sync(o Options) (Result, error) {
 		res.Unreachable = remote && !reachable
 		if reachable && r.has("origin/"+branch) {
 			if err := o.merge(r, "origin/"+branch, storeIsTheirs, &res); err != nil {
+				return res, err
+			}
+		}
+		// A named branch also takes in what the default branch gained,
+		// which it never pushes to.
+		if def := "refs/remotes/origin/" + r.defaultBranch(); reachable && o.Branch != "" &&
+			def != "refs/remotes/origin/"+branch && r.has(def) {
+			if err := o.merge(r, def, storeIsTheirs, &res); err != nil {
 				return res, err
 			}
 		}

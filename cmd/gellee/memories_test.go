@@ -37,6 +37,7 @@ func newMemoryWorld(t *testing.T) memoryWorld {
 		"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null",
 		"GIT_AUTHOR_NAME": "test", "GIT_AUTHOR_EMAIL": "test@example.invalid",
 		"GIT_COMMITTER_NAME": "test", "GIT_COMMITTER_EMAIL": "test@example.invalid",
+		"GELLEE_MEMORIES_BRANCH": "",
 	} {
 		t.Setenv(k, v)
 	}
@@ -242,5 +243,24 @@ func TestMemoriesSyncNamesTheProjectItImported(t *testing.T) {
 	want := "imported alpha/fern 1\nsync: 0 exported, 1 imported, 0 set aside, 0 deletions overridden\n"
 	if out != want {
 		t.Fatalf("sync printed %q, want %q", out, want)
+	}
+}
+
+func TestMemoriesPushToTheBranchTheVariableNames(t *testing.T) {
+	w := newMemoryWorld(t)
+	t.Setenv("GELLEE_MEMORIES_BRANCH", "releve/s1")
+	w.gellee(t, "adopt", "--apply")
+	w.write(t, "two.md", "two\n")
+	w.gellee(t, "sync")
+	out, err := exec.Command("git", "-C", w.forge, "for-each-ref", "--format=%(refname)").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(string(out)); got != "refs/heads/releve/s1" {
+		t.Fatalf("the forge holds %q", got)
+	}
+	show, err := exec.Command("git", "-C", w.forge, "show", "releve/s1:alpha/fern/two.md").Output()
+	if err != nil || string(show) != "two\n" {
+		t.Fatalf("releve/s1 two.md: %q, %v", show, err)
 	}
 }

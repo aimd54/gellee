@@ -28,6 +28,7 @@ type Options struct {
 	ProjectsRoot string        // overrides projects_root of the config
 	ClaudeDir    string        // Claude Code's directory, ~/.claude
 	Machine      string        // name of this machine in the store
+	Branch       string        // when set, the only branch of the store this machine pushes to
 	Timeout      time.Duration // time allowed for a fetch or a push
 	Now          time.Time
 	Out          io.Writer

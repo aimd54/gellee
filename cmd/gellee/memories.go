@@ -62,11 +62,12 @@ func newMemoryCmd(name string, timeout time.Duration, out, errw io.Writer) memor
 	projects := fs.String("projects", os.Getenv("GELLEE_PROJECTS_ROOT"), "projects root")
 	claude := fs.String("claude", filepath.Join(home, ".claude"), "Claude Code's directory")
 	machine := fs.String("machine", machineName(), "name of this machine in the store")
+	branch := fs.String("branch", os.Getenv("GELLEE_MEMORIES_BRANCH"), "the only branch of the memory store to push to; empty for the checkout's own")
 	wait := fs.Duration("timeout", timeout, "how long a fetch or a push may take")
 	return memoryCmd{fs: fs, options: func() memories.Options {
 		return memories.Options{
 			StoreDir: *store, StateDir: *stateDir, ProjectsRoot: *projects,
-			ClaudeDir: *claude, Machine: *machine, Timeout: *wait,
+			ClaudeDir: *claude, Machine: *machine, Branch: *branch, Timeout: *wait,
 			Now: time.Now(), Out: out,
 		}
 	}}

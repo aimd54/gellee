@@ -37,7 +37,9 @@ of a Claude Code skill and hooks in `skills/` and `bin/`:
 - `serve` reads a checkout of the state repository and serves the
   interface ([0005](adr/0005-read-only-embedded-interface.md));
 - `memories` carries Claude Code's memories between machines
-  ([0006](adr/0006-sync-memories-through-a-git-checkout.md));
+  ([0006](adr/0006-sync-memories-through-a-git-checkout.md)), a
+  session's to a branch of its own
+  ([0011](adr/0011-push-session-memories-to-a-named-branch.md));
 - `private` links each project's private files from the state
   repository into its checkouts
   ([0008](adr/0008-private-files-in-the-state-repository.md));

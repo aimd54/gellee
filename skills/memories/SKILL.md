@@ -14,7 +14,7 @@ Changes are made in the checkout and reach every machine through
 
 | Invocation | Covers |
 | --- | --- |
-| `/memories` | Conflicts set aside, then orphans |
+| `/memories` | Session branches waiting, conflicts set aside, then orphans |
 | `/memories review <project>` | One project, named by its key, such as `alpha/fern` |
 | `/memories review all` | Every project, one after another, then the rules found in several |
 
@@ -51,20 +51,46 @@ Changes are made in the checkout and reach every machine through
    - If it says this machine has not joined the memory store, run
      `gellee memories adopt`, show the plan, and on a yes run
      `gellee memories adopt --apply`, then go on.
-2. Run `gellee memories list --json` and read it. `memories` holds one
+2. Review the session branches, unless `GELLEE_MEMORIES_BRANCH` is set:
+   a machine that pushes to a branch of its own reviews none. Run
+   `git -C "$GELLEE_MEMORIES" fetch -q --prune origin` and take the
+   default branch from
+   `git -C "$GELLEE_MEMORIES" symbolic-ref --short refs/remotes/origin/HEAD`,
+   or `origin/main`. Every other branch under `refs/remotes/origin/`,
+   except `origin/HEAD`, is a session's memories waiting. For each:
+   - Show `git -C "$GELLEE_MEMORIES" diff --stat <default>...<branch>`
+     and then the full diff, file by file.
+   - On the user's yes, merge it while holding the store's lock:
+
+     ```bash
+     flock "$GELLEE_MEMORIES/.git/gellee/lock" \
+       git -C "$GELLEE_MEMORIES" merge -q --no-ff --signoff \
+       -m "curate(memories): merge <branch>" <branch>
+     ```
+
+     If the merge stops on a conflict, show each conflicting file with
+     both versions, write the text the user approves, `git add` it and
+     `git -C "$GELLEE_MEMORIES" commit -s --no-edit`; on a no, run
+     `git -C "$GELLEE_MEMORIES" merge --abort` and leave the branch.
+     Then run `gellee memories sync`.
+   - On a second yes, once the sync has pushed,
+     `git -C "$GELLEE_MEMORIES" push -q origin --delete <name>`, where
+     `<name>` is the branch without `origin/`.
+   - Never merge or delete a branch without its own yes.
+3. Run `gellee memories list --json` and read it. `memories` holds one
    entry per memory with `project`, `file`, `name`, `type`,
    `description`, `size` and `changed`; `conflicts` and `orphans` are
    paths relative to the checkout; `duplicates` maps a name to the
    projects that hold it. A version set aside may carry a numeric
    suffix, such as `one.md.2`, when an earlier version of the same file
    was still waiting.
-3. Read `global/CLAUDE.md`, and every file a proposal concerns, before
+4. Read `global/CLAUDE.md`, and every file a proposal concerns, before
    proposing.
-4. Propose changes in batches of at most five.
-5. Write the new text of every file the approved batch changes, with the
+5. Propose changes in batches of at most five.
+6. Write the new text of every file the approved batch changes, with the
    `MEMORY.md` indexes it touches, into a temporary directory made with
    `mktemp -d`.
-6. Apply and commit the batch in one command that holds the store's
+7. Apply and commit the batch in one command that holds the store's
    lock. It waits for a sync in progress, which would otherwise reset or
    commit a half-applied batch, and a sync that starts meanwhile steps
    aside:
@@ -83,7 +109,7 @@ Changes are made in the checkout and reach every machine through
    Leave out `git rm` when the batch removes nothing. `<scope>` is the
    project key, `global` or `orphans`. Remove the temporary directory
    once the commit is made.
-7. After the last batch, run `gellee memories sync`, report its summary,
+8. After the last batch, run `gellee memories sync`, report its summary,
    and say that sessions already open see the change after a restart.
 
 ## What a review proposes

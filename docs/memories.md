@@ -44,9 +44,11 @@ on the Workers page; neither ever reads memory text.
 | `gellee memories notices --project <key>` | The lines the session-start hook shows; `--sync` syncs first |
 
 Every command takes `--store`, `--state`, `--projects`, `--claude`,
-`--machine` and `--timeout`. They default to `GELLEE_MEMORIES`,
-`GELLEE_STATE`, `GELLEE_PROJECTS_ROOT`, `~/.claude`, `GELLEE_MACHINE`
-or the short host name, and a minute, five seconds for `notices`.
+`--machine`, `--branch` and `--timeout`. They default to
+`GELLEE_MEMORIES`, `GELLEE_STATE`, `GELLEE_PROJECTS_ROOT`, `~/.claude`,
+`GELLEE_MACHINE` or the short host name, `GELLEE_MEMORIES_BRANCH`, and
+a minute, five seconds for `notices`. `gellee flush` takes `--branch`
+too.
 
 ## When it runs
 
@@ -58,6 +60,27 @@ or the short host name, and a minute, five seconds for `notices`.
   adds a line when memories came in for this project (restart to use
   them), when versions set aside are waiting (run `/memories`), and when
   nothing was pushed for more than a day.
+
+## Session branches
+
+A machine that should not change the store's default branch on its own,
+such as a session running unattended in a container, names a branch of
+its own with `GELLEE_MEMORIES_BRANCH` or `--branch`, for instance
+`releve/<session>`. The forge in front of the store can then accept
+that machine's pushes on that branch only. With a branch named:
+
+- the checkout is kept on it, created from the remote's branch of that
+  name, else from the remote's default branch;
+- every sync merges the remote's branch and then the remote's default
+  branch, so the machine still receives what the others pushed, and
+  pushes to the named branch only;
+- a sync interrupted halfway recovers onto the named branch.
+
+The memories it learned reach the other machines once someone merges
+the branch: `/memories` lists the branches waiting, shows each one's
+changes against the default branch, merges one on a yes, and deletes it
+on the remote on a second yes. Without a branch named, a machine syncs
+to the default branch as before.
 
 ## Conflicts
 
@@ -114,11 +137,12 @@ writes reaches the other at its next session start.
 
 | Invocation | Covers |
 | --- | --- |
-| `/memories` | Conflicts set aside, then orphans |
+| `/memories` | Session branches waiting, conflicts set aside, then orphans |
 | `/memories review <project>` | One project |
 | `/memories review all` | Every project, then the rules found in several |
 
-It proposes merging a conflict into one text, placing an orphan in its
+It shows each session branch against the default branch and merges it
+on a yes. It proposes merging a conflict into one text, placing an orphan in its
 project, moving a rule repeated in several projects into
 `global/CLAUDE.md`, deleting a memory that restates the global
 instructions, and it flags stale candidates for you to decide on.

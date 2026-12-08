@@ -27,7 +27,7 @@ type Action struct {
 // what it would do. It never deletes: every unit is joined by union, and
 // a memory whose content differs from the store's is set aside.
 func Adopt(o Options, apply bool) ([]Action, error) {
-	r, us, branch, unlock, err := o.begin(false)
+	r, us, branch, unlock, err := o.begin(false, apply)
 	if err != nil {
 		return nil, err
 	}
@@ -42,9 +42,15 @@ func Adopt(o Options, apply bool) ([]Action, error) {
 	adopted := o.adopted()
 	// Join against what the other machines already pushed.
 	reachable, remote := r.fetch()
-	if reachable && r.has("origin/"+branch) {
+	from := "origin/" + branch
+	// A named branch the remote does not hold yet starts from its
+	// default branch.
+	if o.Branch != "" && !r.has("refs/remotes/"+from) {
+		from = "refs/remotes/origin/" + r.defaultBranch()
+	}
+	if reachable && r.has(from) {
 		if apply {
-			if _, err := r.git("merge", "-q", "--ff-only", "origin/"+branch); err != nil {
+			if _, err := r.git("merge", "-q", "--ff-only", from); err != nil {
 				return nil, err
 			}
 		} else {
@@ -54,7 +60,7 @@ func Adopt(o Options, apply bool) ([]Action, error) {
 				return nil, err
 			}
 			defer os.RemoveAll(tmp) //nolint:errcheck // a temporary copy
-			if err := r.extract("origin/"+branch, tmp); err != nil {
+			if err := r.extract(from, tmp); err != nil {
 				return nil, err
 			}
 			o.StoreDir = tmp
