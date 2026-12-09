@@ -129,8 +129,8 @@ What remains:
   what reached each store; an opencode plugin beside the Claude Code
   hooks, so the session start and `/handoff` read the same for every
   agent; and memories synced to a branch of the memory store of their
-  own, merged by `/memories` after a person reads them. Next: a release
-  that holds all three, for releve to pin.
+  own, merged by `/memories` after a person reads them. All three are
+  in v0.4.0, for releve to pin.
 
 Several machines are used, any project on any of them, kept in step
 by synchronisation rather than through one central machine. The state
