@@ -5,6 +5,11 @@ is built in five pieces. The decisions behind them are recorded in
 [docs/adr](adr/README.md), and each piece is useful without the ones
 after it.
 
+What is left to do is tracked in
+[the issues](https://github.com/aimd54/gellee/issues), grouped in
+[milestones](https://github.com/aimd54/gellee/milestones). This page
+keeps the pieces, what is done and what was decided.
+
 | Piece | Status |
 | --- | --- |
 | Status convention | Done |
@@ -20,12 +25,7 @@ One small status file per project in a private state repository, a
 a terminal listing. See [the user guide](status-convention.md) and
 [the decision](adr/0003-one-markdown-status-file-per-project.md).
 
-Not started:
-
-- Record the commit at `HEAD` in the status file at each handoff, so the
-  *Stale status* warning compares commits rather than times.
-- Warn when a session ends without a handoff.
-- Shorten very long next actions in the `gellee-status` table.
+What remains is in [its milestone](https://github.com/aimd54/gellee/milestone/1).
 
 Context size: `gellee usage` reads per-session turns, first and largest
 context, cache reads and writes, subagents and tool-result bytes by tool
@@ -91,23 +91,12 @@ link that opens it in Claude. See [the user guide](dashboard.md) and
 
 ### Later slices
 
-- Skills and memory files across projects, to find duplicates and what
-  could be shared. This needs the collector to summarise them, and a
-  decision on how much of their content may leave the working machine.
-- Search across projects, ideas and, once they exist, the libraries.
-- Default prices, if estimated cost proves more useful than token
-  counts.
-- History of a project's status, read from the state repository's log.
-- `memories list` `changed` from `modified` or the file time; a link
-  check in `/memories`; worker cards show "No running session." above
-  the fold when all sessions ended.
+They are listed in [the milestone](https://github.com/aimd54/gellee/milestone/3).
 
 ### Open
 
 - Whether any of the prototype's editing returns. The current answer is
   none: editing happens in the files.
-- Whether `/memories` turns run in the memory store's own directory are
-  credited to a project or left counted as `other`.
 
 ## Continuity between machines
 
@@ -120,13 +109,13 @@ memory store: see [the user guide](memories.md) and
 Private files travel through the state repository: see
 [the installation guide](install.md) and
 [the decision](adr/0008-private-files-in-the-state-repository.md).
-What remains:
+What remains is in
+[the milestone](https://github.com/aimd54/gellee/milestone/2). Done:
 
-- User-level skills and settings.
 - Handing a project between Claude Code and another coding agent, as
   releve does when it runs Claude Code and opencode sessions in
-  Kubernetes. Done: `gellee flush`, which ends a session and reports
-  what reached each store; an opencode plugin beside the Claude Code
+  Kubernetes: `gellee flush`, which ends a session and reports what
+  reached each store; an opencode plugin beside the Claude Code
   hooks, so the session start and `/handoff` read the same for every
   agent; and memories synced to a branch of the memory store of their
   own, merged by `/memories` after a person reads them. All three are
@@ -151,10 +140,8 @@ code.
   and scans the public repository daily with its deny-list. Done.
 - The demo mode serves an invented dataset read-only, so the dashboard
   can be shown without a state repository. Done: `gellee serve --demo`.
-- Publication gate, small gaps left: the `--no-relative` options have no
-  test of their own; committer and sign-off addresses are compared
-  case-sensitively; repositories in the SHA-256 object format are
-  refused.
+- The publication gate's small gaps are
+  [issues labelled `area:release`](https://github.com/aimd54/gellee/issues?q=is%3Aissue+label%3Aarea%3Arelease).
 
 ## Idea notebook and articles
 
