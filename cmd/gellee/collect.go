@@ -38,6 +38,15 @@ func runCollect(args []string, out, errw io.Writer) int {
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	switch v := os.Getenv("GELLEE_COLLECT"); v {
+	case "", "on":
+	case "off":
+		fmt.Fprintln(out, "collect: turned off by GELLEE_COLLECT")
+		return 0
+	default:
+		fmt.Fprintf(errw, "gellee: GELLEE_COLLECT is %q, want on or off\n", v)
+		return 2
+	}
 	if *stateDir == "" {
 		fmt.Fprintln(errw, "gellee: --state or GELLEE_STATE is required")
 		return 2

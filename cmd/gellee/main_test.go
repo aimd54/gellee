@@ -51,6 +51,7 @@ func TestCollectCommandWritesTheSummaryFiles(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(tmp, "cache"))
+	t.Setenv("GELLEE_COLLECT", "")
 	t.Setenv("GELLEE_PROJECTS_ROOT", "/p")
 	t.Setenv("GELLEE_MEMORIES", "")
 	var out, errw bytes.Buffer
@@ -68,7 +69,50 @@ func TestCollectCommandWritesTheSummaryFiles(t *testing.T) {
 	}
 }
 
+func TestCollectCommandTurnedOffWritesNothing(t *testing.T) {
+	tmp := t.TempDir()
+	stateDir := filepath.Join(tmp, "state")
+	if err := os.CopyFS(stateDir, os.DirFS("../../tests/fixtures/state")); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, stateDir, "init", "-q")
+	gitIn(t, stateDir, "add", "-A")
+	gitIn(t, stateDir, "-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "init")
+	before := revParse(t, stateDir, "HEAD")
+	cache := filepath.Join(tmp, "cache")
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("GELLEE_PROJECTS_ROOT", "/p")
+	t.Setenv("GELLEE_MEMORIES", "")
+	t.Setenv("GELLEE_COLLECT", "off")
+	var out, errw bytes.Buffer
+	code := run([]string{"collect", "--state", stateDir, "--machine", "m7",
+		"--transcripts", "../../tests/fixtures/transcripts"}, &out, &errw)
+	if code != 0 || out.String() != "collect: turned off by GELLEE_COLLECT\n" || errw.Len() != 0 {
+		t.Fatalf("code %d stdout %q stderr %q", code, out.String(), errw.String())
+	}
+	if after := revParse(t, stateDir, "HEAD"); after != before {
+		t.Fatalf("the state repository moved from %s to %s", before, after)
+	}
+	status, err := exec.Command("git", "-C", stateDir, "status", "--porcelain", "--ignored").Output()
+	if err != nil || len(status) != 0 {
+		t.Fatalf("git status: %v\n%s", err, status)
+	}
+	if _, err := os.Stat(cache); !os.IsNotExist(err) {
+		t.Fatalf("the cache directory was written: %v", err)
+	}
+}
+
+func TestCollectCommandRejectsAnUnknownSwitch(t *testing.T) {
+	t.Setenv("GELLEE_COLLECT", "fales")
+	var out, errw bytes.Buffer
+	if code := run([]string{"collect", "--state", t.TempDir(), "--machine", "m7"}, &out, &errw); code != 2 ||
+		!strings.Contains(errw.String(), `GELLEE_COLLECT is "fales", want on or off`) {
+		t.Fatalf("code %d stderr %q", code, errw.String())
+	}
+}
+
 func TestCollectCommandNeedsAStateDirectory(t *testing.T) {
+	t.Setenv("GELLEE_COLLECT", "")
 	t.Setenv("GELLEE_STATE", "")
 	var out, errw bytes.Buffer
 	if code := run([]string{"collect"}, &out, &errw); code != 2 ||
@@ -104,6 +148,7 @@ func TestCollectCommandReadsTheMemoryStoreFromTheEnvironment(t *testing.T) {
 	}
 	nowhere := filepath.Join(tmp, "no-store")
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(tmp, "cache"))
+	t.Setenv("GELLEE_COLLECT", "")
 	t.Setenv("GELLEE_PROJECTS_ROOT", "/p")
 	t.Setenv("GELLEE_MEMORIES", nowhere)
 	var out, errw bytes.Buffer

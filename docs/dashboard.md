@@ -41,6 +41,7 @@ times. No prompt text and no account identifier is written.
 | `GELLEE_PROJECTS_ROOT` | Directory that holds the roots | `projects_root` in `config` |
 | `GELLEE_MACHINE` or `--machine` | Name the files are written under | short host name |
 | `GELLEE_MEMORIES` or `--memories` | Checkout of the memory store, read for this machine's last push and the versions set aside | none |
+| `GELLEE_COLLECT` | `off` makes the command write nothing, print one line and exit 0; any value but `on` or `off` is an error | `on` |
 | `--transcripts` | Transcript directory | `~/.claude/projects` |
 
 The versions set aside are counted under the machine's name in the
@@ -49,7 +50,10 @@ store with. Both default to `GELLEE_MACHINE`, else the short host
 name.
 
 `/handoff` runs the collector when it is on the `PATH`, so the figures
-are as fresh as the last handoff. To refresh them on a schedule, add a
+are as fresh as the last handoff. Set `GELLEE_COLLECT=off` where the
+state repository's remote accepts only a project's own files, such as a
+short-lived session: a commit of the collector's files would make it
+refuse the whole push. To refresh them on a schedule, add a
 user-level timer:
 
 ```ini
