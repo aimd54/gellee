@@ -137,6 +137,12 @@ func revParse(t *testing.T, dir, rev string) string {
 	return strings.TrimSpace(string(out))
 }
 
+// refusingHook is a pre-receive hook that gives its reason on two lines.
+const refusingHook = "#!/bin/sh\necho 'gate: paths outside the project' >&2\necho 'usage/m1.jsonl' >&2\nexit 1\n"
+
+// refusal is the one line flush reports for refusingHook.
+const refusal = "remote: gate: paths outside the project; usage/m1.jsonl"
+
 const privatePath = "private/alpha/fern/notes.private.md"
 
 func TestFlushDeliversBothStores(t *testing.T) {
@@ -197,16 +203,31 @@ func TestFlushWithoutAStoreLeavesMemoriesOut(t *testing.T) {
 
 func TestFlushStateRefusedIsNotDelivered(t *testing.T) {
 	w := newFlushWorld(t)
-	writeFiles(t, map[string]string{filepath.Join(w.stateRemote, "hooks", "pre-receive"): "#!/bin/sh\necho refused >&2\nexit 1\n"})
+	writeFiles(t, map[string]string{filepath.Join(w.stateRemote, "hooks", "pre-receive"): refusingHook})
 	if err := os.Chmod(filepath.Join(w.stateRemote, "hooks", "pre-receive"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	r, code := w.flush(t, "--store", "")
-	if code != 1 || r.State.Delivered || r.State.Error == "" || r.State.Unpushed != 1 || r.State.PushedAt != "" {
+	if code != 1 || r.State.Delivered || r.State.Error != refusal || r.State.Unpushed != 1 || r.State.PushedAt != "" {
 		t.Fatalf("exit %d, report %+v", code, r)
 	}
 	if _, ok := remoteFile(t, w.stateRemote, privatePath); ok {
 		t.Fatal("the refused push reached the remote")
+	}
+}
+
+// A remote that refuses without a message still names its refusal in
+// git's status line of the branch.
+func TestFlushStateRefusedWithoutAMessage(t *testing.T) {
+	w := newFlushWorld(t)
+	hook := filepath.Join(w.stateRemote, "hooks", "pre-receive")
+	writeFiles(t, map[string]string{hook: "#!/bin/sh\nexit 1\n"})
+	if err := os.Chmod(hook, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	r, code := w.flush(t, "--store", "")
+	if code != 1 || !strings.Contains(r.State.Error, "(pre-receive hook declined)") || strings.Contains(r.State.Error, "\n") {
+		t.Fatalf("exit %d, report %+v", code, r)
 	}
 }
 
@@ -321,13 +342,13 @@ func TestFlushMemoriesRefusedIsNotDelivered(t *testing.T) {
 	w := newFlushWorld(t)
 	w.adopt(t)
 	hook := filepath.Join(w.storeRemote, "hooks", "pre-receive")
-	writeFiles(t, map[string]string{hook: "#!/bin/sh\necho refused >&2\nexit 1\n"})
+	writeFiles(t, map[string]string{hook: refusingHook})
 	if err := os.Chmod(hook, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	writeFiles(t, map[string]string{filepath.Join(w.mem, "two.md"): "two\n"})
 	r, code := w.flush(t)
-	if code != 1 || r.Memories.Delivered || !strings.HasPrefix(r.Memories.Error, "push: ") || r.Memories.Unpushed != 1 {
+	if code != 1 || r.Memories.Delivered || r.Memories.Error != "push: "+refusal || r.Memories.Unpushed != 1 {
 		t.Fatalf("exit %d, report %+v", code, r)
 	}
 }

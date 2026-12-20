@@ -77,7 +77,7 @@ func flushMemories(o memories.Options) Memories {
 	m := Memories{Configured: true}
 	note := func(err error) {
 		if err != nil && m.Error == "" {
-			m.Error = firstLine(err)
+			m.Error = reason(err)
 		}
 	}
 	res, err := memories.Sync(o)
@@ -86,7 +86,7 @@ func flushMemories(o memories.Options) Memories {
 		m.Error = "the remote did not answer"
 	}
 	if err == nil && res.PushErr != nil {
-		m.Error = "push: " + firstLine(res.PushErr)
+		m.Error = "push: " + reason(res.PushErr)
 	}
 	pushed, _, err := memories.Health(o)
 	note(err)
@@ -97,8 +97,27 @@ func flushMemories(o memories.Options) Memories {
 	return m
 }
 
-// firstLine keeps an error on one line: git's lines follow the first.
-func firstLine(err error) string {
-	line, _, _ := strings.Cut(err.Error(), "\n")
-	return strings.TrimSuffix(line, ":")
+// reason puts an error on one line: what the remote said, else git's
+// status line of a refused branch, else the error's first line.
+func reason(err error) string {
+	first, rest, _ := strings.Cut(err.Error(), "\n")
+	var said []string
+	refused := ""
+	for line := range strings.Lines(rest) {
+		line = strings.TrimSpace(line)
+		if text, ok := strings.CutPrefix(line, "remote:"); ok {
+			if text = strings.TrimSpace(text); text != "" {
+				said = append(said, text)
+			}
+		} else if refused == "" && strings.HasPrefix(line, "! [") {
+			refused = strings.TrimPrefix(line, "! ")
+		}
+	}
+	switch {
+	case len(said) > 0:
+		return "remote: " + strings.Join(said, "; ")
+	case refused != "":
+		return refused
+	}
+	return strings.TrimSuffix(first, ":")
 }

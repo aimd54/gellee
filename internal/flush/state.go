@@ -58,7 +58,7 @@ func flushState(c private.Checkout, o Options) State {
 	s := State{}
 	note := func(err error) {
 		if err != nil && s.Error == "" {
-			s.Error = firstLine(err)
+			s.Error = reason(err)
 		}
 	}
 	r := repo{dir: c.State, timeout: o.Timeout}

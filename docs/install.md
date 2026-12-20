@@ -359,6 +359,7 @@ The command prints it on one line.
 | `unpushed` | Commits of the checkout's branch missing from its remote-tracking branch |
 | `delivered` | `error` empty, `pushed_at` set and `unpushed` 0 |
 | `committed` | The commit holding the private files, empty when nothing changed |
+| `error` | The first error met, on one line; for a refused push, the remote's own message when it sent one |
 | `private` | The sweep's report, as `gellee private status --json` lists it |
 
 The exit status is 0 when every configured store is delivered, 1 when
