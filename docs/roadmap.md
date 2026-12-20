@@ -119,7 +119,9 @@ What remains is in
   hooks, so the session start and `/handoff` read the same for every
   agent; and memories synced to a branch of the memory store of their
   own, merged by `/memories` after a person reads them. All three are
-  in v0.4.0, for releve to pin.
+  in v0.4.0. v0.5.0 adds `GELLEE_COLLECT=off`, for a session whose state
+  repository accepts only a project's own files, and reports the
+  remote's reason when it refuses a push.
 
 Several machines are used, any project on any of them, kept in step
 by synchronisation rather than through one central machine. The state
