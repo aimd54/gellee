@@ -73,7 +73,7 @@ machine, can resume without rereading anything.
     fi
     ```
 
-    Report the sweep's summary line. Keep the JSON for the last step.
+    Report the sweep's summary line. Keep the JSON for step 13.
     If either exits non-zero, show its output and carry on.
 11. Commit in the state repository, staging only this file and the
     project's private directory:
