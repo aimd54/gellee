@@ -26,7 +26,7 @@ roots, and writes into the state repository named by `GELLEE_STATE`:
 | --- | --- |
 | `usage/<machine>/<YYYY-MM>.jsonl` | Tokens per day, session, project and model |
 | `git/<machine>.json` | Branch, last commit, unpushed and uncommitted work per project |
-| `machines/<machine>.json` | Claude Code version, memory store health and the sessions of the last 7 days |
+| `machines/<machine>.json` | gellee and Claude Code versions, memory store health and the sessions of the last 7 days |
 
 It commits those files and nothing else. Add `--push` to push the state
 repository as well, or `--no-commit` to only write the files.

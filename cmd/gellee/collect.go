@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/aimd54/gellee/internal/collect"
+	"github.com/aimd54/gellee/internal/version"
 )
 
 // machineName is GELLEE_MACHINE, else the host name up to its first dot.
@@ -64,6 +65,7 @@ func runCollect(args []string, out, errw io.Writer) int {
 		StateDir: *stateDir, TranscriptsDir: *transcripts,
 		CacheDir: filepath.Join(cacheRoot, "gellee"), Machine: *machine,
 		ProjectsRoot: os.Getenv("GELLEE_PROJECTS_ROOT"), Memories: *memoryStore,
+		Gellee: version.Current(),
 		Commit: !*noCommit, Push: *push,
 		Now: time.Now(), Loc: time.Local, Out: out,
 		Open: func(p string) (io.ReadCloser, error) { return os.Open(p) }, //nolint:gosec // transcript paths found below the transcripts directory

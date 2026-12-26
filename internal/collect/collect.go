@@ -20,6 +20,7 @@ import (
 	"github.com/aimd54/gellee/internal/memories"
 	"github.com/aimd54/gellee/internal/state"
 	"github.com/aimd54/gellee/internal/transcript"
+	"github.com/aimd54/gellee/internal/version"
 )
 
 // Options configures one run.
@@ -29,7 +30,8 @@ type Options struct {
 	CacheDir       string
 	Machine        string
 	ProjectsRoot   string
-	Memories       string // checkout of the memory store; empty without one
+	Memories       string       // checkout of the memory store; empty without one
+	Gellee         version.Info // the version recorded for this machine
 	Commit         bool
 	Push           bool
 	Now            time.Time

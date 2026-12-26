@@ -34,6 +34,9 @@ func instant(s string) time.Time {
 func (o Options) machineFile(files []transcript.File, entries map[string]cacheEntry, failed map[string]bool,
 	attr transcript.Attributor, aliases map[string]string, prev state.MachineFile) state.MachineFile {
 	out := state.MachineFile{Collected: o.Now.Format(time.RFC3339), Sessions: []state.Session{}}
+	if o.Gellee.Version != "" {
+		out.Gellee = &o.Gellee
+	}
 	spans := map[string]*span{}
 	var versionAt time.Time
 	for _, f := range files {

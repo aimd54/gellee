@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/aimd54/gellee/internal/version"
 )
 
 // Session is one Claude Code session as its machine's collector
@@ -36,6 +38,7 @@ type MachineMemories struct {
 type MachineFile struct {
 	Collected  string           `json:"collected"`
 	ClaudeCode string           `json:"claude_code"`
+	Gellee     *version.Info    `json:"gellee,omitempty"`
 	Memories   *MachineMemories `json:"memories,omitempty"`
 	Sessions   []Session        `json:"sessions"`
 }

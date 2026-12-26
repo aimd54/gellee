@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/aimd54/gellee/internal/state"
+	"github.com/aimd54/gellee/internal/version"
 )
 
 // writeTranscript writes a transcript below the transcripts directory,
@@ -388,5 +389,25 @@ func TestAnUnreadablePreviousMachineFileIsReportedAndReplaced(t *testing.T) {
 	f := machineOf(t, o)
 	if f.Collected != "2026-11-11T10:00:00Z" || sessionOf(t, f, "s3").Title != "Named by hand" || sessionOf(t, f, "s4").Title != "Tool title" || len(f.Sessions) != 5 {
 		t.Fatalf("machine file %+v", f)
+	}
+}
+
+func TestMachineFileRecordsTheVersionThatWroteIt(t *testing.T) {
+	o := world(t)
+	o.Gellee = version.Info{Version: "v0.5.0", Commit: "9b0cb17"}
+	if err := Run(o); err != nil {
+		t.Fatal(err)
+	}
+	if got := machineOf(t, o).Gellee; got == nil || *got != o.Gellee {
+		t.Fatalf("gellee %+v, want %+v", got, o.Gellee)
+	}
+	// A binary that does not know its version leaves none behind.
+	o.Gellee = version.Info{}
+	if err := Run(o); err != nil {
+		t.Fatal(err)
+	}
+	data := mustRead(t, filepath.Join(o.StateDir, "machines", o.Machine+".json"))
+	if bytes.Contains(data, []byte(`"gellee"`)) {
+		t.Fatalf("the version is still recorded:\n%s", data)
 	}
 }
