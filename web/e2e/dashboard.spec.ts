@@ -279,6 +279,9 @@ test('the workers page shows each machine from its last collection', async ({ pa
   const m2 = page.getByRole('region', { name: 'm2' });
   await expect(m1).toContainText('today, 10:00');
   await expect(m1).toContainText('Claude Code 2.1.323');
+  await expect(m1).toContainText('gellee v0.5.0');
+  await expect(m2).toContainText('gellee version unknown');
+  await expect(page.getByText(/^This dashboard runs gellee v\d/)).toBeVisible();
   await expect(m1).toContainText('1 version set aside');
   await expect(m1.getByRole('link', { name: /^Open\b/ })).toHaveAttribute('href', 'https://claude.ai/code/session_01FixtureToolSession');
   await expect(m1.getByRole('link', { name: /^Open\b/ })).toHaveAttribute('target', '_blank');

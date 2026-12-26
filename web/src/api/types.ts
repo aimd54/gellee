@@ -97,15 +97,18 @@ export type Checkout = { project: string; branch: string; warnings: string[] };
 
 export type MemorySync = { pushed: string; set_aside: number; stale: boolean };
 
+export type GelleeVersion = { version: string; commit: string };
+
 export type Worker = {
   name: string;
   collected: string;
   up: boolean;
   claude_code: string;
   behind: boolean;
+  gellee: GelleeVersion & { behind: boolean };
   memories: MemorySync | null;
   sessions: (Session & { tracked: boolean })[];
   checkouts: Checkout[];
 };
 
-export type WorkersData = { built: string; today: string; workers: Worker[]; problems: Problem[] };
+export type WorkersData = { built: string; today: string; gellee: GelleeVersion; workers: Worker[]; problems: Problem[] };

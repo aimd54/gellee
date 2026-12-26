@@ -178,8 +178,9 @@ hours the machines read as not reporting.
 | `studio/weft` | done | A project replaced by `studio/loom` |
 
 Of the three machines, `laptop` is current, `desktop` last reported
-three hours ago with an older Claude Code and two memory versions set
-aside, and `worker-1` has not pushed its memories for two days.
+three hours ago with an older gellee, an older Claude Code and two
+memory versions set aside, and `worker-1` has not pushed its memories
+for two days and does not say which gellee it runs.
 
 ## Views
 
@@ -190,7 +191,7 @@ aside, and `worker-1` has not pushed its memories for two days.
 | A project | Its own page at `/projects/<root>/<name>`: the next action, where work stopped, what remains, its ideas, git facts per machine, its sessions on every worker with the ended ones folded apart, and usage, with the table per day and per model folded |
 | Usage | Usage per project and per model over a chosen period, with usage per day |
 | Ideas | The *Ideas* section of every status file as notes, filtered by project |
-| Workers | One card per machine that reports, the most recently seen first: when it was last seen, its Claude Code version, its memory sync, its sessions of the last 7 days with the ended ones folded apart and, folded, its checkouts with their warnings |
+| Workers | One card per machine that reports, the most recently seen first: when it was last seen, its gellee and Claude Code versions, its memory sync, its sessions of the last 7 days with the ended ones folded apart and, folded, its checkouts with their warnings |
 
 A project is named by the part of its key after the root, and dates are
 written "today", "yesterday", then "9 November".
@@ -208,6 +209,14 @@ A worker is up when it collected within the last two hours. Its
 Claude Code version is marked behind when it is older than the newest
 version among the workers seen in the last 7 days, and its memory sync
 stale when it has not pushed for a day before its last collection.
+
+Its gellee version is marked behind when it is older than the
+dashboard's own, which the head of the page names. A build between two
+releases shows the coming version and its commit, and a build of a
+modified tree says so. The version is unknown until the machine has
+collected with a gellee that records it, and nothing is marked when the
+dashboard does not know its own version or a version comes from a clone
+without tags.
 
 *Open* goes to `https://claude.ai/code/session_<id>`. The `<id>` comes
 from the ID a session connected through Remote Control records, or,

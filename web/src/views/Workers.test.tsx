@@ -5,7 +5,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { stubApi } from '../test/api';
 import { session, worker } from '../test/shapes';
-import { seenLine, Workers } from './Workers';
+import { gelleeLabel, seenLine, Workers } from './Workers';
 
 const today = '2026-11-11';
 
@@ -14,6 +14,7 @@ const tracked = (over: Parameters<typeof session>[0], tracked = true) => ({ ...s
 const data = {
   built: '2026-11-11T12:00:00Z',
   today,
+  gellee: { version: 'v0.5.0', commit: '' },
   problems: [],
   workers: [
     worker({
@@ -152,4 +153,47 @@ test('checkouts are folded until asked for', async () => {
 test('seenLine', () => {
   expect(seenLine(worker({ collected: '', up: false }), today)).toBe('no collection recorded');
   expect(seenLine(worker({ collected: '2026-11-10T22:00:00+01:00', up: false }), today)).toBe('not seen since yesterday');
+});
+
+test('gelleeLabel', () => {
+  const at = (version: string, commit = '9b0cb1794dead5a673c148c0da46ca70d5f8e4b4') => gelleeLabel({ version, commit });
+  expect(at('v0.5.0')).toBe('gellee v0.5.0');
+  expect(at('v0.5.0+dirty')).toBe('gellee v0.5.0, modified');
+  expect(at('v0.5.1-0.20261226205709-aee27acf171c')).toBe('gellee v0.5.1-0 (aee27acf171c)');
+  expect(at('v0.5.1-0.20261226205709-aee27acf171c+dirty')).toBe('gellee v0.5.1-0 (aee27acf171c), modified');
+  expect(at('v0.0.0-20261226205709-aee27acf171c')).toBe('gellee v0.0.0 (aee27acf171c)');
+  expect(at('v0.6.0-rc.1')).toBe('gellee v0.6.0-rc.1');
+  expect(at('', '')).toBe('gellee version unknown');
+});
+
+test('a card shows its gellee version and marks one behind', async () => {
+  stubApi({
+    '/api/v1/workers': {
+      ...data,
+      workers: [
+        worker({ name: 'same' }),
+        worker({ name: 'old', gellee: { version: 'v0.4.0', commit: '', behind: true } }),
+        worker({ name: 'none', claude_code: '', gellee: { version: '', commit: '', behind: false } }),
+      ],
+    },
+  });
+  render(<Workers go={vi.fn()} />);
+  await screen.findByRole('region', { name: 'same' });
+  expect(within(card('same')).getByText('gellee v0.5.0')).toBeVisible();
+  expect(within(card('same')).queryByText('behind')).toBeNull();
+  const line = within(card('old')).getByText('gellee v0.4.0').closest('p')!;
+  expect(within(line).getByText('behind')).toHaveClass('gl-tone-late');
+  expect(within(card('none')).getByText('gellee version unknown')).toBeVisible();
+  expect(within(card('none')).getByText('Claude Code version unknown')).toBeVisible();
+  expect(within(card('none')).queryByText('behind')).toBeNull();
+});
+
+test('the head names the version of the dashboard, or says it is unknown', async () => {
+  stubApi({ '/api/v1/workers': data });
+  const { unmount } = render(<Workers go={vi.fn()} />);
+  expect(await screen.findByText('This dashboard runs gellee v0.5.0.')).toBeVisible();
+  unmount();
+  stubApi({ '/api/v1/workers': { ...data, gellee: { version: '', commit: '' } } });
+  render(<Workers go={vi.fn()} />);
+  expect(await screen.findByText("This dashboard's gellee version is unknown.")).toBeVisible();
 });

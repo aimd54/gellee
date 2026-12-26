@@ -1,7 +1,7 @@
 // Copyright The gellee Authors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Worker, WorkersData } from '../api/types';
+import type { GelleeVersion, Worker, WorkersData } from '../api/types';
 import { useApi } from '../api/useApi';
 import { readerDate, readerMoment } from '../dates';
 import { count } from '../format';
@@ -16,6 +16,15 @@ export function seenLine(w: Worker, today: string): string {
   if (w.up) return `seen ${readerMoment(w.collected, today)}`;
   const day = w.collected.slice(0, 10);
   return `not seen since ${day === today ? readerMoment(w.collected, today) : readerDate(day, today)}`;
+}
+
+// gelleeLabel shortens the version Go gives a build between two releases
+// to the coming version and its commit, and names a modified build.
+export function gelleeLabel({ version }: GelleeVersion): string {
+  if (version === '') return 'gellee version unknown';
+  const [released = '', build] = version.split('+');
+  const between = /^(.+?)[.-]\d{14}-([0-9a-f]{12})$/.exec(released);
+  return `gellee ${between ? `${between[1]} (${between[2]})` : released}${build === 'dirty' ? ', modified' : ''}`;
 }
 
 function WorkerCard({ worker: w, today, shared, go }: { worker: Worker; today: string; shared: Set<string>; go: Go }) {
@@ -40,8 +49,12 @@ function WorkerCard({ worker: w, today, shared, go }: { worker: Worker; today: s
         <span className={w.up ? 'gl-meta' : 'gl-meta gl-late'}>{seenLine(w, today)}</span>
       </header>
       <p className="gl-worker-facts">
-        <span>{w.claude_code ? `Claude Code ${w.claude_code}` : 'version unknown'}</span>
+        <span>{w.claude_code ? `Claude Code ${w.claude_code}` : 'Claude Code version unknown'}</span>
         {w.behind && <Pill tone="late">behind</Pill>}
+      </p>
+      <p className="gl-worker-facts">
+        <span>{gelleeLabel(w.gellee)}</span>
+        {w.gellee.behind && <Pill tone="late">behind</Pill>}
       </p>
       {w.memories && (
         <p className="gl-worker-facts">
@@ -81,7 +94,10 @@ export function Workers({ go }: { go: Go }) {
   return (
     <>
       <PageHead title="Workers">
-        {data.workers.length === 0 ? 'No machine has reported yet.' : "Every figure is from each worker's last collection."}
+        <span>{data.workers.length === 0 ? 'No machine has reported yet.' : "Every figure is from each worker's last collection."}</span>{' '}
+        <span>
+          {data.gellee.version === '' ? "This dashboard's gellee version is unknown." : `This dashboard runs ${gelleeLabel(data.gellee)}.`}
+        </span>
       </PageHead>
       <Problems items={data.problems} />
       <div className="gl-workers">

@@ -31,6 +31,7 @@ export function session(over: Partial<MachineSession>): MachineSession {
 export function worker(over: Partial<Worker>): Worker {
   return {
     name: 'm1', collected: '2026-11-11T10:00:00+01:00', up: true, claude_code: '2.1.323', behind: false,
+    gellee: { version: 'v0.5.0', commit: '', behind: false },
     memories: null, sessions: [], checkouts: [],
     ...over,
   };
