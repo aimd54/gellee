@@ -83,6 +83,7 @@ git clone git@git.internal:you/state.git ~/state
 
    `bin/gellee-*` are the scripts; `bin/gellee`, the collector and the
    dashboard, exists once `make build` has run.
+   `gellee version` prints the version and commit it was built from.
 
 2. Export the variables from your shell profile:
 

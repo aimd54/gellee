@@ -20,6 +20,7 @@ commands:
   private   carry a project's private files through the state repository
   serve     serve the dashboard from a state repository checkout
   usage     show the context size of this directory's sessions
+  version   print the version and commit of this binary
 `
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -42,6 +43,8 @@ func run(args []string, out, errw io.Writer) int {
 		return runServe(args[1:], out, errw)
 	case "usage":
 		return runUsage(args[1:], out, errw)
+	case "version":
+		return runVersion(args[1:], out, errw)
 	default:
 		fmt.Fprintf(errw, "gellee: unknown command %q\n\n%s", args[0], usage)
 		return 2
