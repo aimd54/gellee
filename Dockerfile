@@ -16,7 +16,11 @@ COPY cmd/ cmd/
 COPY internal/ internal/
 COPY web/embed.go web/
 COPY --from=web /src/web/dist/ web/dist/
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags '-s -w' -o /gellee ./cmd/gellee
+# The build context has no git history, so the version comes from outside.
+ARG VERSION REVISION
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
+  -ldflags "-s -w -X github.com/aimd54/gellee/internal/version.linkVersion=$VERSION -X github.com/aimd54/gellee/internal/version.linkCommit=$REVISION" \
+  -o /gellee ./cmd/gellee
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /gellee /gellee

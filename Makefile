@@ -81,7 +81,19 @@ IMAGE_TAG = $(shell git rev-parse --short HEAD)
 image: ## Build the container image of the current commit, tagged with its short hash
 	@dirty=$$(git status --porcelain -- $(IMAGE_INPUTS)); if [ -n "$$dirty" ]; then \
 	  echo "the image is named after a commit; commit or remove these first:"; echo "$$dirty"; exit 1; fi
-	docker build --label org.opencontainers.image.revision=$$(git rev-parse HEAD) -t $(IMAGE):$(IMAGE_TAG) .
+	@version=$$(go run -buildvcs=true ./cmd/gellee version | awk '{print $$2}'); version=$${version%+dirty}; \
+	  case "$$version" in v*) ;; *) echo "no version for this commit: got '$$version'"; exit 1 ;; esac; \
+	  revision=$$(git rev-parse HEAD); set -x; \
+	  docker build --label org.opencontainers.image.revision=$$revision \
+	    --build-arg VERSION=$$version --build-arg REVISION=$$revision -t $(IMAGE):$(IMAGE_TAG) .
+
+.PHONY: image-check
+image-check: ## Build the image with a known version and check that it reports it
+	docker build --build-arg VERSION=v1.2.3 --build-arg REVISION=0123456789abcdef0123456789abcdef01234567 -t gellee-check .
+	@got=$$(docker run --rm --entrypoint /gellee gellee-check version); \
+	  want='gellee v1.2.3 (0123456789ab)'; \
+	  [ "$$got" = "$$want" ] || { echo "the image reports '$$got', want '$$want'"; exit 1; }; \
+	  echo "the image reports '$$got'"
 
 .PHONY: image-push
 image-push: image ## Push the image and print the digest to deploy

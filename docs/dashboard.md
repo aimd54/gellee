@@ -132,6 +132,10 @@ somewhere else, push it to a registry and deploy the digest it prints:
 make image-push IMAGE=registry.internal/tools/gellee
 ```
 
+`make image` gives the image its version and commit. With a plain
+`docker build` the dashboard does not know its own version, and marks no
+worker's gellee as behind.
+
 Each release publishes a signed image to `ghcr.io/aimd54/gellee`,
 pinned by digest in its notes; [the installation
 guide](install.md#the-server) shows how to verify and use it.

@@ -3,14 +3,15 @@
 The workflows live in `.github/workflows/` and run on GitHub Actions.
 Each job of `ci.yml` starts one container of the toolchain image and
 calls Makefile targets in it, so a job and the same target on a working
-machine run the same thing. Every third-party action is pinned to a
-commit.
+machine run the same thing. Image version is the exception: it calls its
+target on the runner, whose docker builds the image. Every third-party
+action is pinned to a commit.
 
 ## Workflows
 
 | Workflow | Runs on | Jobs |
 | --- | --- | --- |
-| `ci.yml` | every push to `main`, every pull request, every Monday, by hand | Lint, Test, Interface, Build and browser tests, Known vulnerabilities, CI gate |
+| `ci.yml` | every push to `main`, every pull request, every Monday, by hand | Lint, Test, Interface, Build and browser tests, Image version, Known vulnerabilities, CI gate |
 | `docs.yml` | every push to `main`, every pull request | Lint docs |
 | `codeql.yml` | every push to `main`, every pull request, every Wednesday | Analyze Go, Analyze JavaScript |
 | `scorecard.yml` | every push to `main`, every Tuesday, a change to the branch protection rules | Scorecard analysis |
@@ -24,6 +25,7 @@ commit.
 | Test | `make test` |
 | Interface | `make web-check` |
 | Build and browser tests | `make build`, then the Playwright suite |
+| Image version | `make image-check`, which builds the image with a known version and checks that it reports it |
 | Known vulnerabilities | `make vuln` |
 | Lint docs | `make lint-docs`, with mise installing Node and markdownlint |
 | Analyze Go, Analyze JavaScript | CodeQL, with a manual `go build ./...` for Go |
@@ -32,9 +34,9 @@ commit.
 | Renovate | the Renovate action over this repository, described under Dependency updates |
 
 `make check` runs the gates of the Lint, Test and Interface jobs in one
-command, and builds the interface. It does not run `make vuln`, the
-Go binary build or the browser tests. `make e2e-web` runs the browser
-tests locally, in the Playwright image.
+command, and builds the interface. It does not run `make vuln`,
+`make image-check`, the Go binary build or the browser tests.
+`make e2e-web` runs the browser tests locally, in the Playwright image.
 
 ## Required checks
 
@@ -43,8 +45,8 @@ Two sets of checks guard `main`.
 Rulesets on pull requests and on `main` require five checks by name:
 `CI gate`, `Lint docs`, `Analyze Go`, `Analyze JavaScript` and
 `Publication gate`. `CI gate` is the last job of `ci.yml`. It waits for
-Lint, Test, Interface, Build and browser tests, and Known
-vulnerabilities, and fails unless it sees exactly those five results and
+Lint, Test, Interface, Build and browser tests, Image version, and Known
+vulnerabilities, and fails unless it sees exactly those six results and
 each one succeeded or was skipped. It is the one name to require for the
 whole of `ci.yml`, so adding a job there means adding it to the `needs`
 of `CI gate` and raising the count of results that its script expects.

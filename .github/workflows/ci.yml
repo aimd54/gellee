@@ -18,9 +18,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Every job starts one container of the toolchain image and calls
-# Makefile targets in it, so a job and the same target on a working
-# machine run the same thing.
+# Every job but Image version starts one container of the toolchain image
+# and calls Makefile targets in it, so a job and the same target on a
+# working machine run the same thing. Image version calls its target on
+# the runner, whose docker builds the image.
 
 jobs:
   lint:
@@ -84,6 +85,18 @@ jobs:
       - if: always()
         run: ci/scripts/toolchain stop
 
+  image:
+    name: Image version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make image-check
+
   vuln:
     name: Known vulnerabilities
     runs-on: ubuntu-24.04
@@ -102,7 +115,7 @@ jobs:
   gate:
     name: CI gate
     if: always()
-    needs: [lint, test, web, browser, vuln]
+    needs: [lint, test, web, browser, image, vuln]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -112,8 +125,8 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           read -ra results <<<"$RESULTS"
-          [ "${#results[@]}" -eq 5 ] || { echo "expected 5 results, got ${#results[@]}"; exit 1; }
+          [ "${#results[@]}" -eq 6 ] || { echo "expected 6 results, got ${#results[@]}"; exit 1; }
           for r in "${results[@]}"; do
             case "$r" in success | skipped) ;; *) echo "a job ended: $r"; exit 1 ;; esac
           done
-          echo "5 jobs: $RESULTS"
+          echo "6 jobs: $RESULTS"
