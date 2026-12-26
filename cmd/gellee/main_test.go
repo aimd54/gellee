@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/aimd54/gellee/internal/demo"
 )
 
 func TestRunWithoutCommandPrintsUsage(t *testing.T) {
@@ -241,6 +243,18 @@ func TestServeDemoAnswersMarkedAndIsRemovedAfterASignal(t *testing.T) {
 	}
 	if health["demo"] != true || health["projects"] != float64(7) {
 		t.Errorf("health %v, want demo true and 7 projects", health)
+	}
+	resp, err := http.Get("http://" + addr + "/api/v1/workers")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var workers struct {
+		Gellee struct{ Version string }
+	}
+	err = json.NewDecoder(resp.Body).Decode(&workers)
+	_ = resp.Body.Close()
+	if err != nil || workers.Gellee.Version != demo.Gellee.Version {
+		t.Errorf("the demo's gellee is %q (%v), want %q", workers.Gellee.Version, err, demo.Gellee.Version)
 	}
 
 	entries, err := os.ReadDir(tmp)

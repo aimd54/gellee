@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/aimd54/gellee/internal/state"
+	"github.com/aimd54/gellee/internal/version"
 )
 
 // Server serves one state directory.
@@ -26,6 +27,10 @@ type Server struct {
 	// Demo marks the overview and health answers, for a server over the
 	// invented state of internal/demo.
 	Demo bool
+
+	// Version is the dashboard's own, which the workers' are compared
+	// with.
+	Version version.Info
 
 	mu   sync.Mutex
 	snap Snapshot
@@ -49,6 +54,7 @@ func (s *Server) snapshot() (Snapshot, error) {
 	if err != nil {
 		return Snapshot{}, err
 	}
+	snap.Gellee = s.Version
 	s.snap, s.has = snap, true
 	return snap, nil
 }
@@ -87,7 +93,7 @@ func (s *Server) Handler() http.Handler {
 	api("workers", func(snap Snapshot, _ *http.Request) (any, int) {
 		return map[string]any{
 			"built": snap.Built.Format(time.RFC3339), "today": snap.Today,
-			"workers": snap.Workers(), "problems": snap.Problems,
+			"gellee": snap.Gellee, "workers": snap.Workers(), "problems": snap.Problems,
 		}, http.StatusOK
 	})
 	api("health", marked(func(snap Snapshot, _ *http.Request) (any, int) {

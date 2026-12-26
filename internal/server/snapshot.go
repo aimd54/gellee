@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/aimd54/gellee/internal/state"
+	"github.com/aimd54/gellee/internal/version"
 )
 
 // Usage is a sum of rows. Tokens leaves cache reads out. Cost is set
@@ -53,6 +54,7 @@ type Project struct {
 
 // Snapshot is everything read from the state directory at one moment.
 type Snapshot struct {
+	Gellee        version.Info // the version of the binary serving the snapshot
 	Built         time.Time
 	Today         string
 	Config        state.Config

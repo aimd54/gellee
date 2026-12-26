@@ -17,6 +17,7 @@ import (
 
 	"github.com/aimd54/gellee/internal/demo"
 	"github.com/aimd54/gellee/internal/server"
+	"github.com/aimd54/gellee/internal/version"
 	"github.com/aimd54/gellee/web"
 )
 
@@ -70,6 +71,10 @@ func runServe(args []string, out, errw io.Writer) int {
 	}
 	api := server.New(dir, ui, now, *refresh)
 	api.Demo = *demoMode
+	api.Version = version.Current()
+	if *demoMode {
+		api.Version = demo.Gellee
+	}
 	srv := &http.Server{
 		Addr:              *listen,
 		Handler:           api.Handler(),

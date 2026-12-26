@@ -352,3 +352,22 @@ func TestTheOverviewMatchesItsGoldenFile(t *testing.T) {
 		t.Fatalf("overview differs from %s; rerun with -update after checking the change\n%s", golden, got.String())
 	}
 }
+
+func TestTheDemoHasAWorkerInEachVersionState(t *testing.T) {
+	_, snap := build(t, anchor)
+	snap.Gellee = demo.Gellee
+	got := map[string]string{}
+	for _, w := range snap.Workers() {
+		switch {
+		case w.Gellee.Version == "":
+			got[w.Name] = "unknown"
+		case w.Gellee.Behind:
+			got[w.Name] = "behind"
+		default:
+			got[w.Name] = "current"
+		}
+	}
+	if got["laptop"] != "current" || got["desktop"] != "behind" || got["worker-1"] != "unknown" {
+		t.Fatalf("versions %v", got)
+	}
+}

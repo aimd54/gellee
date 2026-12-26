@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/aimd54/gellee/internal/state"
+	"github.com/aimd54/gellee/internal/version"
 )
 
 const (
@@ -41,6 +42,13 @@ type WorkerSession struct {
 	Tracked bool `json:"tracked"`
 }
 
+// GelleeVersion is the gellee a worker's collector ran, empty when
+// unknown. Behind says it is older than the dashboard's own.
+type GelleeVersion struct {
+	version.Info
+	Behind bool `json:"behind"`
+}
+
 // Worker is one machine that reports to the state repository.
 type Worker struct {
 	Name       string          `json:"name"`
@@ -48,6 +56,7 @@ type Worker struct {
 	Up         bool            `json:"up"`
 	ClaudeCode string          `json:"claude_code"`
 	Behind     bool            `json:"behind"`
+	Gellee     GelleeVersion   `json:"gellee"`
 	Memories   *MemorySync     `json:"memories"`
 	Sessions   []WorkerSession `json:"sessions"`
 	Checkouts  []Checkout      `json:"checkouts"`
@@ -59,9 +68,9 @@ func instant(s string) (time.Time, bool) {
 	return t, err == nil
 }
 
-// version reads a dotted version as numbers; ok is false when a part is
+// dotted reads a dotted version as numbers; ok is false when a part is
 // not a number.
-func version(v string) ([]int, bool) {
+func dotted(v string) ([]int, bool) {
 	if v == "" {
 		return nil, false
 	}
@@ -104,7 +113,7 @@ func (s Snapshot) Workers() []Worker {
 	var newest []int
 	for _, f := range s.Machines {
 		t, seen := instant(f.Collected)
-		v, parsed := version(f.ClaudeCode)
+		v, parsed := dotted(f.ClaudeCode)
 		if seen && parsed && s.Built.Sub(t) <= recent && !t.After(s.Built.Add(upWithin)) && slices.Compare(v, newest) > 0 {
 			newest = v
 		}
@@ -134,6 +143,9 @@ func (s Snapshot) Workers() []Worker {
 func (s Snapshot) worker(name string, updated map[string]string, newest []int) Worker {
 	m, g := s.Machines[name], s.Git[name]
 	w := Worker{Name: name, Collected: m.Collected, ClaudeCode: m.ClaudeCode, Sessions: make([]WorkerSession, 0, len(m.Sessions)), Checkouts: []Checkout{}}
+	if m.Gellee != nil {
+		w.Gellee = GelleeVersion{Info: *m.Gellee, Behind: version.Older(m.Gellee.Version, s.Gellee.Version)}
+	}
 	// Without a machine file, the time comes from git/.
 	if w.Collected == "" {
 		w.Collected = g.Collected
@@ -145,7 +157,7 @@ func (s Snapshot) worker(name string, updated map[string]string, newest []int) W
 	if t, ok := instant(w.Collected); ok {
 		w.Up = s.Built.Sub(t) <= upWithin && !t.After(s.Built.Add(upWithin))
 	}
-	if v, ok := version(w.ClaudeCode); ok {
+	if v, ok := dotted(w.ClaudeCode); ok {
 		w.Behind = slices.Compare(v, newest) < 0
 	}
 	if mm := m.Memories; mm != nil {

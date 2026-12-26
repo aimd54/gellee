@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/aimd54/gellee/internal/state"
+	"github.com/aimd54/gellee/internal/version"
 )
 
 const (
@@ -24,6 +25,7 @@ type machine struct {
 	name      string
 	collected time.Duration
 	version   string
+	gellee    string
 	pushed    time.Duration
 	setAside  int
 	sessions  []session
@@ -42,9 +44,13 @@ type tree struct {
 	ahead, dirty int
 }
 
+// Gellee is the version the demo's dashboard answers with, so the marks
+// on its workers do not depend on the build.
+var Gellee = version.Info{Version: "v1.4.0", Commit: "7d3e9a04c15b7d3e9a04c15b7d3e9a04c15b7d3e"}
+
 var machines = []machine{
 	{
-		name: "laptop", collected: 10 * minute, version: "2.4.12", pushed: 20 * minute,
+		name: "laptop", collected: 10 * minute, version: "2.4.12", gellee: "v1.4.0", pushed: 20 * minute,
 		sessions: []session{
 			{"studio/loom", "feat/heddles", "Thread the heddle frame", 2 * hour, 5 * minute, false},
 			{"studio/loom", "feat/heddles", "Review the heddle tests", 26 * hour, 24 * hour, true},
@@ -59,7 +65,7 @@ var machines = []machine{
 		},
 	},
 	{
-		name: "desktop", collected: 3 * hour, version: "2.4.9", pushed: 3*hour + 10*minute, setAside: 2,
+		name: "desktop", collected: 3 * hour, version: "2.4.9", gellee: "v1.3.0", pushed: 3*hour + 10*minute, setAside: 2,
 		sessions: []session{
 			{"studio/loom-site", "main", "Fix the gallery grid", 5 * hour, 3*hour + 15*minute, true},
 			{"garden/seedbank", "main", "Import the spring catalogue", 30 * hour, 28 * hour, true},
@@ -162,6 +168,9 @@ func writeData(dir string, anchor time.Time) error {
 			Collected: ago(anchor, m.collected), ClaudeCode: m.version,
 			Memories: &state.MachineMemories{Pushed: ago(anchor, m.pushed), SetAside: m.setAside},
 			Sessions: sessions,
+		}
+		if m.gellee != "" {
+			file.Gellee = &version.Info{Version: m.gellee}
 		}
 		if err := state.WriteMachineFile(dir, m.name, file); err != nil {
 			return err

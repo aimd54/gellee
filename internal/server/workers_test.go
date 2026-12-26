@@ -9,6 +9,9 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/aimd54/gellee/internal/version"
 )
 
 // stateWith copies the fixture's config and status files and adds files.
@@ -280,4 +283,49 @@ func TestAWorkerSessionIsTrackedWhenItsProjectHasAStatusFile(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("tracked %v, want %v", got, want)
 	}
+}
+
+func TestAWorkerIsBehindTheDashboardsOwnVersion(t *testing.T) {
+	dir := stateWith(t, map[string]string{
+		"machines/old.json":   `{"collected":"2026-11-11T11:00:00Z","gellee":{"version":"v0.4.0","commit":"aaa"},"sessions":[]}`,
+		"machines/same.json":  `{"collected":"2026-11-11T11:00:00Z","gellee":{"version":"v0.5.0+dirty","commit":"bbb"},"sessions":[]}`,
+		"machines/newer.json": `{"collected":"2026-11-11T11:00:00Z","gellee":{"version":"v0.6.0","commit":"ccc"},"sessions":[]}`,
+		"machines/none.json":  `{"collected":"2026-11-11T11:00:00Z","sessions":[]}`,
+	})
+	serve := func(own version.Info) map[string]any {
+		s := New(dir, ui, func() time.Time { return noon }, time.Minute)
+		s.Version = own
+		body, rec := get(t, s.Handler(), "/api/v1/workers")
+		if rec.Code != 200 || len(list(body["workers"])) != 4 {
+			t.Fatalf("code %d body %v", rec.Code, body)
+		}
+		return body
+	}
+	check := func(body map[string]any, want map[string]map[string]any) {
+		t.Helper()
+		for _, w := range list(body["workers"]) {
+			name, _ := obj(w)["name"].(string)
+			if got := obj(obj(w)["gellee"]); !reflect.DeepEqual(got, want[name]) {
+				t.Errorf("%s: %v, want %v", name, got, want[name])
+			}
+		}
+	}
+	want := map[string]map[string]any{
+		"old":   {"version": "v0.4.0", "commit": "aaa", "behind": true},
+		"same":  {"version": "v0.5.0+dirty", "commit": "bbb", "behind": false},
+		"newer": {"version": "v0.6.0", "commit": "ccc", "behind": false},
+		"none":  {"version": "", "commit": "", "behind": false},
+	}
+	body := serve(version.Info{Version: "v0.5.0", Commit: "ddd"})
+	if got := obj(body["gellee"]); got["version"] != "v0.5.0" || got["commit"] != "ddd" {
+		t.Errorf("the dashboard's own version %v", got)
+	}
+	check(body, want)
+
+	body = serve(version.Info{})
+	if got := obj(body["gellee"]); got == nil || got["version"] != "" {
+		t.Errorf("an unknown version %v", got)
+	}
+	want["old"]["behind"] = false
+	check(body, want)
 }
